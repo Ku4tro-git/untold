@@ -97,7 +97,7 @@ describe("Accord de Google", () => {
     assert.equal(adresse.origin, "https://accounts.google.com");
     assert.deepEqual(p.get("scope")!.split(" "), PORTEES);
     assert.deepEqual([p.get("redirect_uri"), p.get("access_type"), p.get("code_challenge_method")], [PAGE, "offline", "S256"]);
-    assert.ok(!adresse.href.includes("GOCSPX"));
+    assert.ok(!adresse.href.includes("secret-google"));
     await admin.poster("/api/google/retour", { code: "code-unique", etat: p.get("state") });
     const echange = chezGoogle(banc).at(-1)!;
     assert.deepEqual([echange.chemin, echange.corps.code, echange.corps.redirect_uri], ["/token", "code-unique", PAGE]);
@@ -112,7 +112,7 @@ describe("Accord de Google", () => {
     await admin.poster(`/api/clients/${id}/google`, { gsc: GSC, ga4: GA4 });
     const vues = await Promise.all(["/api/google", "/api/google/proprietes", "/api/journal?avant=0", `/api/clients/${id}/performance`, "/api/clients"].map((c) => admin.lire(c)));
     assert.ok(vues.every((v) => v.statut === 200));
-    assert.ok(!/durable|acces-1|GOCSPX/.test(JSON.stringify(vues.map((v) => v.corps))) && !JSON.stringify(vues.map((v) => v.corps)).includes(jeton));
+    assert.ok(!/durable|acces-1|secret-google/.test(JSON.stringify(vues.map((v) => v.corps))) && !JSON.stringify(vues.map((v) => v.corps)).includes(jeton));
     // Le jeton déchiffré repart bien chez Google.
     assert.ok(chezGoogle(banc).some((a) => a.corps.refresh_token === DURABLE));
   });

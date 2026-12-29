@@ -73,7 +73,7 @@ export async function demarrer(options: { limites?: number; variables?: Record<s
       SECRET_APPLICATION: "secret-de-test-assez-long-pour-passer-la-verification",
       CODE_INSTALLATION: CODE,
       OPENAI_API_KEY: "sk-test-openai-0123456789", GEMINI_API_KEY: "AIzaTestGemini0123456789", ANTHROPIC_API_KEY: "sk-ant-test-0123456789",
-      GOOGLE_CLIENT_ID: "client-test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "GOCSPX-test-0123456789",
+      GOOGLE_CLIENT_ID: "client-test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "secret-google-test-0123456789",
       ...options.variables,
     },
     outboundService: async (requete: { url: string; method: string; headers: unknown; text: () => Promise<string> }) => {
