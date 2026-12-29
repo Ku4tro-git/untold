@@ -1,0 +1,23 @@
+# Une fois par mois, GitHub regroupe les mises à jour des bibliothèques dans une demande, et celles des
+# actions dans une autre. Accepter une demande relance les tests : si l'un échoue, rien n'est mis en ligne.
+# Une version de moins d'une semaine attend, le temps qu'un paquet piégé soit repéré.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      bibliotheques:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

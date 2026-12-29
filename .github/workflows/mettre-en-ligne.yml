@@ -1,0 +1,69 @@
+# Met l'application en ligne à chaque envoi sur la branche principale, ou à la demande depuis l'onglet Actions.
+# Chaque action est figée sur une version précise : une mise à jour malveillante ne pourrait pas s'y glisser.
+name: Mettre en ligne
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mise-en-ligne
+  cancel-in-progress: false
+
+jobs:
+  api:
+    name: Vérifier et envoyer l'API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Garde les deux secrets de Cloudflare à l'écart des autres branches et des autres workflows.
+    environment: cloudflare
+    permissions:
+      contents: read # lire le code
+      pages: read # connaître l'adresse des pages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Vérifier
+        run: npm run tester
+      - name: Lire l'adresse des pages
+        id: pages
+        if: vars.HEBERGEMENT != 'cloudflare'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Envoyer l'API et construire les pages
+        run: npm run mettre-en-ligne
+        env:
+          INTERFACE: ${{ steps.pages.outputs.base_url }}
+          ADRESSE_API: ${{ vars.ADRESSE_API }}
+          HEBERGEMENT: ${{ vars.HEBERGEMENT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Confier les pages à GitHub
+        if: vars.HEBERGEMENT != 'cloudflare'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  pages:
+    name: Publier les pages
+    needs: api
+    if: vars.HEBERGEMENT != 'cloudflare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # remplacer les pages en ligne
+      id-token: write # prouver à GitHub Pages que l'envoi vient bien d'ici
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

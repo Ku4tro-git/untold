@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "untold",
+  "main": "src/serveur/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "upload_source_maps": false,
+
+  // Les variables ajoutées dans le tableau de bord de Cloudflare survivent à une mise à jour.
+  "keep_vars": true,
+
+  // Retrouvée par son nom dans votre compte. Elle ne quitte pas l'Union européenne.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "untold", "jurisdiction": "eu", "migrations_dir": "migrations" }
+  ],
+
+  // Un passage par minute : il lance les relevés prévus et pose quelques questions à la fois.
+  "triggers": { "crons": ["* * * * *"] },
+
+  "ratelimits": [
+    { "name": "LIMITE_SENSIBLE", "namespace_id": "4101", "simple": { "limit": 12, "period": 60 } },
+    { "name": "LIMITE_GENERALE", "namespace_id": "4102", "simple": { "limit": 240, "period": 60 } }
+  ],
+
+  "observability": { "enabled": true }
+}

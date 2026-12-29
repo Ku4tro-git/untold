@@ -1,0 +1,110 @@
+# Untold
+
+Untold pose les questions de vos acheteurs à ChatGPT, Gemini et Claude, plusieurs fois chacune, puis compte combien de réponses nomment votre client et combien citent son site. L'application suit plusieurs projets, chacun avec un ou plusieurs sites, repère les concurrents nommés à leur place, montre les recherches et les sites sur lesquels les moteurs s'appuient et produit un rapport à partager.
+
+GitHub Pages sert les écrans. L'API, la base de données, vos clés et les relevés programmés tournent sur l'offre gratuite de Cloudflare. Vous ne payez que les appels aux trois API, facturés par OpenAI, Google et Anthropic. Supabase n'a pas de rôle ici : la base de Cloudflare suffit, et un projet Supabase gratuit [se met en pause](https://supabase.com/pricing) après une semaine sans activité.
+
+## Mettre en ligne
+
+INSTALLATION.md donne les neuf étapes, ce que vous devez voir à la fin de chacune et quoi faire quand l'une coince. Il faut un compte GitHub, un compte Cloudflare gratuit et une clé API par moteur.
+
+Vos clés API ne passent jamais par GitHub, et le dépôt public ne contient que le code. Chaque envoi sur la branche `main` relance les tests, puis met l'application à jour. La base, les clés et les comptes restent en place. Une fois par mois, GitHub propose aussi les nouvelles versions des bibliothèques dans l'onglet Pull requests : acceptez-les, les tests passent avant toute mise en ligne.
+
+## Projets, sites et onglets
+
+Un projet réunit un ou plusieurs sites, trente au plus. Chaque site a sa marque, ses questions, ses concurrents, son rythme et son budget. Dans la colonne de gauche, un projet de plusieurs sites se déplie, un projet d'un seul site s'ouvre directement. Un compte client voit tous les sites de son projet et aucun autre. Un site se déplace d'un projet à l'autre depuis sa fiche : les comptes clients restent avec leur projet.
+
+| Onglet | Ce qu'on y lit |
+|---|---|
+| Aperçu | L'état du terrain, une synthèse en phrases tirée des chiffres par des règles fixes, ce qui a changé, puis la présence, les citations, la place moyenne et la part de voix de chaque moteur, et la courbe |
+| Terrain | Le plateau : qui tient chaque question chez chaque moteur, ce que le dernier relevé a changé, l'objectif fixé par l'agence. Les trophées, avec la phrase qui a gagné chacun, sont à côté |
+| Missions | Les questions à reprendre, les sites où figurer, les pages lues sans être citées et les robots à laisser entrer. Une mission prise est mesurée par les relevés suivants. Réservé à l'agence |
+| Query fan-outs | Toutes les questions suivies et la réponse de chaque IA, les recherches que les moteurs lancent avant de répondre, et les verbatims : la phrase où chaque réponse nomme la marque |
+| Sources | Les sites et les pages cités, avec leur part, leur évolution, le détail par moteur et ce qui a été lu sans être cité. À côté, l'accès des IA : ce que robots.txt laisse lire aux robots d'OpenAI, de Google et d'Anthropic |
+| Concurrents | Qui est nommé, dans quel ordre, chez quel moteur et sur quel thème |
+| Fiche | Questions, marques, rythme, budget, lien de partage, espace client, projet. Réservé à l'agence |
+
+La période, le moteur et le thème choisis dans un onglet restent en place dans les autres. Changer de filtre ou d'onglet ne coûte rien : tout vient des réponses déjà reçues. Le genre d'un site (annuaire, presse, réseau) vient d'une liste de sites connus et de quelques mots du domaine. Un site non reconnu est rangé dans "Autres sites".
+
+La courbe est lissée entre deux relevés. Elle passe par chaque valeur mesurée et ne dépasse jamais les deux qui l'encadrent. La bulle et le tableau donnent les chiffres d'origine.
+
+## Le terrain, les missions et les trophées
+
+Une case est une question chez un moteur. Vingt questions suivies chez trois moteurs font un terrain de soixante cases. Elle va à la marque quand plus de la moitié des réponses la nomment et qu'aucun concurrent suivi n'est nommé davantage. À égalité, elle va à la marque : l'ordre des noms change d'une réponse à l'autre et ne départage personne.
+
+Avec trois réponses par case, le hasard suffit à en faire basculer beaucoup. Une case ne change donc de main qu'après deux relevés d'accord. Entre les deux elle est "à confirmer", ou "à défendre" quand la marque la tenait. Deux relevés espacés de moins de vingt heures ne comptent que pour un, le premier : en payer un de plus dans la journée ne confirme rien et ne rejoue rien. Le second prend sa place seulement s'il a reçu au moins 10 % de réponses de plus, par exemple après un essai sur trois questions. Quand un moteur ne répond pas à un relevé, ses cases gardent leur position, avec la mention "Sans réponse". Au deuxième silence de suite, elles quittent le terrain.
+
+Le U du logo se remplit avec les cases acquises, une branche par moteur. Les paliers suivent la même part : Murmure à 10 %, Écho à 25 %, Bouche-à-oreille à 45 %, Référence à 65 %, Évidence à 85 %. Un palier se perd aussi.
+
+Une mission part d'une piste tirée des réponses déjà reçues. L'agence la prend, fait le travail, puis indique qu'il est en ligne. Les relevés prévus mesurent la suite : elle est gagnée après deux relevés de suite au-dessus du départ avec un écart que le hasard n'explique pas, et close "sans effet" au quatrième sans progrès confirmé. Seuls les moteurs entendus au départ et après sont comparés. Le hasard garde une petite part. Avec trois réponses par case, sur des séries de 20 000 missions simulées où rien n'avait changé, entre 1 et 8 % ont quand même été déclarées gagnées. Quand la présence passait de 10 à 60 %, 9 missions sur 10 l'étaient. La présence de la marque sur toutes les autres questions s'affiche à côté, pour ne pas attribuer à une mission une hausse générale.
+
+Trois choses manquent exprès. Aucun classement ne compare les membres de l'équipe : le prénom sur une mission sert à savoir à qui parler. Aucune série de jours n'est à entretenir. Aucun écran de jeu ne propose de payer un relevé de plus.
+
+Un compte client voit le terrain et les trophées de ses sites, sauf si la fiche les masque. Il ne voit jamais les missions.
+
+## Ce que ça coûte
+
+Tarifs publics relevés le 24 décembre 2026, en dollars. Ils se corrigent dans Réglages.
+
+| Moteur | Modèle au départ | Lu, le million de jetons | Écrit, le million | Mille recherches web |
+|---|---|---|---|---|
+| ChatGPT | chat-latest | 5 | 30 | 10 |
+| Gemini | gemini-3.8-flash | 1,50 | 7,50 | 14, après 5 000 offertes par mois |
+| Claude | claude-sonnet-5-6 | 2 | 10 | 10 |
+
+Pour un client suivi avec 20 questions, posées trois fois chaque semaine aux trois moteurs, l'estimation est d'environ 55 $ par mois, ou 18 $ avec les modèles économiques proposés dans Réglages. Le calcul suppose deux recherches et une réponse d'une page. Dès les cinq premiers appels, l'application remplace cette hypothèse par vos coûts constatés.
+
+Le plafond général est fixé à 30 $ par mois au départ, donc sous le premier de ces deux montants : relevez-le ou choisissez les modèles économiques selon le nombre de clients. Une fois le plafond atteint, plus aucun appel ne part avant le mois suivant ou un relèvement de votre part. Posez aussi une limite de dépense dans la console de chaque fournisseur : elle protège vos clés même en dehors de l'application.
+
+## Lire les chiffres
+
+Une API ne répond pas comme l'application grand public. Une comparaison publiée sur 834 questions trouve [11 % de marques en commun](https://research.brandlight.ai/ui-vs-api.html) entre ChatGPT et son API. Les relevés servent donc à suivre une tendance et à se comparer à des concurrents mesurés de la même façon. Pour situer l'écart, collez de temps en temps une réponse vue dans l'application : elle est analysée à part, et un tableau compare les deux.
+
+Une réponse isolée ne prouve rien. Le même moteur, interrogé deux fois, change d'avis. Chaque question est posée plusieurs fois, chaque taux est affiché avec sa marge à 95 %, et une évolution n'est colorée que si elle dépasse le hasard. Elle se calcule sur les questions mesurées aux deux relevés : une panne ou un relevé coupé par le plafond ne passe pas pour une hausse. Un relevé qui a reçu moins de la moitié de ses réponses laisse le précédent à l'écran.
+
+Gemini répond sans recherche Google au départ. Avec la recherche, il citerait ses sources, mais les [conditions de Google](https://ai.google.dev/gemini-api/terms#grounding-with-google-search) interdisent d'analyser et de collecter ces réponses. L'option existe dans Réglages : la décision vous revient, avec un avis juridique si l'enjeu le mérite. Sans elle, l'application mesure les mentions chez Gemini, pas les citations.
+
+## Marques suivies et concurrents GEO
+
+Les marques suivies sont le client et les concurrents que vous déclarez en créant sa fiche, vingt au maximum. Les concurrents GEO sont les marques que les moteurs nomment d'eux-mêmes, déclarées ou non. Dans l'aperçu et l'onglet Concurrents, un filtre passe des unes aux autres : classement, rang et courbe se recalculent. Le bilan par moteur de l'aperçu compare toujours le client aux marques suivies.
+
+Une réponse vaut un trait. Il est vert quand elle nomme le client, souligné de bleu quand elle cite son site. Sur la courbe, les cinq premiers concurrents suivis ont chacun une couleur, qui leur reste d'un rapport à l'autre. Partout ailleurs, les autres marques sont en gris.
+
+Les noms viennent des réponses déjà reçues, sans appel payant de plus. L'application retient un nom que le moteur met en valeur (gras, titre, puce ou tableau) dans au moins deux réponses en trois mois, puis elle le cherche dans toutes les autres, en gras ou non. Réseaux sociaux, annuaires, labels et mots courants sont écartés d'office et restent consultables sous la liste. Le tri suit des règles fixes : une commune ou un conseil peut passer, et "Écarter" le retire des calculs. Sur une longue période, le classement s'arrête aux 7 500 réponses les plus récentes. À l'inverse, un commerce dont le nom se réduit à une activité et une ville, comme "Menuiserie Dijon", n'est pas relevé et s'ajoute à la main dans la fiche.
+
+"Suivre" fait passer une marque dans la fiche du client. Quand un nom ressemble à une marque suivie, "Réunir" le compte comme une autre écriture de cette marque. Vos clients et les rapports partagés ne voient que les marques suivies.
+
+## Au quotidien
+
+| Besoin | Où |
+|---|---|
+| Ajouter ou remplacer une clé API | Chez Cloudflare, Workers & Pages, `untold`, Settings, Variables and Secrets |
+| Mot de passe oublié | Un code de secours, ou un lien créé par un administrateur dans Équipe et accès |
+| Plus aucun administrateur ne peut entrer | Donnez une nouvelle valeur à `CODE_INSTALLATION` chez Cloudflare, puis ouvrez `#/installation` pour créer un compte |
+| Relever plus vite | Ajoutez chez Cloudflare la variable `TACHES_PAR_MOTEUR` : 3 réponses par moteur et par minute au départ, 10 au plus |
+| Revenir à l'état de la base d'il y a quelques heures ou jours | `npx wrangler d1 time-travel restore untold --timestamp=2026-12-24T08:00:00Z`, sept jours en arrière au plus. Les comptes et les liens de partage coupés depuis reviennent avec elle, et le compteur de dépense du mois recule d'autant : vérifiez ensuite Équipe et accès, puis la fiche de chaque client |
+| Garder une copie de la base | `npx wrangler d1 export untold --remote --output=../sauvegarde.sql`, à ranger comme un document confidentiel, hors du dépôt |
+| Essayer sur votre ordinateur, sans clé ni appel payant | `npm run essayer`, avec des entreprises fictives |
+| Lancer les tests | `npm run verifier` |
+
+Les commandes se lancent dans ce dossier, avec [Node.js](https://nodejs.org) 22.19 ou plus récent, après un `npm ci`. Celles qui commencent par `npx wrangler` demandent aussi `npx wrangler login` la première fois.
+
+## Limites de l'offre gratuite
+
+| Ressource | Limite | En pratique |
+|---|---|---|
+| Requêtes | 100 000 par jour | très au-delà de l'usage d'une agence |
+| Calcul | 10 ms par invocation | chaque réponse est traitée dans sa propre invocation pour tenir dans cette limite |
+| Base | 500 Mo | environ 50 000 réponses avec leur texte. Le texte s'efface après 365 jours. Quand la base dépasse 80 % de sa taille permise, les textes partent aussi, par ordre d'ancienneté, 3 000 par nuit au maximum. Le dernier mois et toutes les mesures restent |
+| Lignes écrites | 100 000 par jour | autour de 4 500 réponses par jour |
+| Lignes lues | 5 millions par jour | pour un site à 20 questions suivi depuis un an, ouvrir les cinq onglets de mesure en lit environ 50 000 sur le dernier relevé et 1,4 million sur douze mois. Le résultat est gardé jusqu'à la donnée suivante, un jour au plus. Au-delà de 10 000 réponses, une longue période s'arrête aux relevés récents, et l'écran donne la date de départ. Gardez les douze mois pour les bilans : limite atteinte, l'application attend minuit UTC |
+
+Si le journal de Cloudflare affiche souvent l'erreur 1102 (temps de calcul dépassé), des réponses payées se perdent : l'offre payante de Cloudflare, à 5 $ par mois, relève toutes ces limites. Ajoutez alors la variable `TAILLE_BASE_MO` avec la valeur `10000` pour profiter de la base plus grande.
+
+## Avant d'ouvrir l'accès à vos clients
+
+Les pages Mentions légales, Confidentialité et Conditions d'utilisation contiennent des passages entre crochets à compléter dans `src/interface/pages/legal.tsx`, puis à faire relire par un juriste.
+
+## Licences
+
+Code écrit pour vous, sans restriction d'usage. Il s'appuie sur Preact et SimpleWebAuthn (MIT), la police Google Sans (SIL OFL 1.1, texte dans `src/interface/polices/OFL.txt`) et les icônes Lucide (ISC). ChatGPT, Gemini et Claude sont des marques de leurs éditeurs, qui ne cautionnent pas l'application.
