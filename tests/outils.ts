@@ -73,12 +73,13 @@ export async function demarrer(options: { limites?: number; variables?: Record<s
       SECRET_APPLICATION: "secret-de-test-assez-long-pour-passer-la-verification",
       CODE_INSTALLATION: CODE,
       OPENAI_API_KEY: "sk-test-openai-0123456789", GEMINI_API_KEY: "AIzaTestGemini0123456789", ANTHROPIC_API_KEY: "sk-ant-test-0123456789",
+      GOOGLE_CLIENT_ID: "client-test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "GOCSPX-test-0123456789",
       ...options.variables,
     },
     outboundService: async (requete: { url: string; method: string; headers: unknown; text: () => Promise<string> }) => {
       const url = new URL(requete.url);
       const texte = requete.method === "POST" ? await requete.text() : "";
-      const appel: Appel = { hote: url.hostname, chemin: url.pathname, entetes: new Headers(requete.headers as HeadersInit), corps: texte ? JSON.parse(texte) : {} };
+      const appel: Appel = { hote: url.hostname, chemin: url.pathname, entetes: new Headers(requete.headers as HeadersInit), corps: !texte ? {} : /urlencoded/.test(new Headers(requete.headers as HeadersInit).get("content-type") ?? "") ? Object.fromEntries(new URLSearchParams(texte)) : JSON.parse(texte) };
       appels.push(appel);
       // Fuites de mots de passe : une seule est connue, celle de FUITE.
       if (url.hostname === "api.pwnedpasswords.com") return new ReponseMf(`${"0".repeat(35)}:4\r\n${sha1(FUITE).slice(5)}:9000`);

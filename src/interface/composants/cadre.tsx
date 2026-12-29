@@ -29,6 +29,7 @@ const ONGLETS: ReadonlyArray<{ page: string; nom: string; aussi?: string; agence
   { page: "/missions", nom: "Missions", agence: true },
   { page: "/questions", nom: "Query fan-outs", aussi: "/verbatims" },
   { page: "/sources", nom: "Sources", aussi: "/robots" },
+  { page: "/performance", nom: "Performance" },
   { page: "/concurrents", nom: "Concurrents", aussi: "/ecart" },
   { page: "/fiche", nom: "Fiche", agence: true },
 ];
@@ -40,7 +41,9 @@ const Onglets = ({ id, fermer }: { id: string; fermer?: () => void }) => {
   const agence = moi.role !== "client";
   // Pour un compte client, le terrain n'apparaît que si l'agence le montre et qu'un relevé l'a rempli.
   const terrain = agence || clients.donnees?.find((c) => c.id === id)?.jeu != null;
-  return <>{ONGLETS.filter((o) => (agence || !o.agence) && (terrain || o.page !== "/terrain")).map(({ page, nom, aussi }) => {
+  // Le trafic non plus, tant que son site n'est pas relié à Google.
+  const performance = agence || clients.donnees?.find((c) => c.id === id)?.google === true;
+  return <>{ONGLETS.filter((o) => (agence || !o.agence) && (terrain || o.page !== "/terrain") && (performance || o.page !== "/performance")).map(({ page, nom, aussi }) => {
     const vers = `${base}${page}`;
     const ici = chemin === vers || (aussi !== undefined && chemin === `${base}${aussi}`) || (page === "/questions" && chemin.startsWith(`${vers}/`));
     return <Lien key={page} vers={vers} aria-current={ici ? "page" : undefined} {...(fermer && { onClick: fermer })}>{nom}</Lien>;

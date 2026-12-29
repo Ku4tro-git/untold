@@ -388,6 +388,11 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 .camembert li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding: 4px 0; max-width: 320px; } .camembert li > span { overflow-wrap: anywhere; }
 .pastille { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--couleur, var(--neutre)); }
 
+/* Performance : quatre chiffres, puis une colonne par jour ou par semaine */
+.mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 24px 32px; margin-top: 24px; } .mesures > div { display: grid; gap: 4px; align-content: start; } .mesures dt { color: var(--texte-2); } .mesures dd { font-size: 32px; line-height: 40px; font-weight: 500; } .mesures dd.discret { font-size: 14px; line-height: 20px; font-weight: 400; }
+.chronologie .lecture { min-height: 24px; } .colonnes { display: flex; gap: 2px; height: 160px; margin-top: 8px; border-bottom: 1px solid var(--neutre); touch-action: pan-y; } .colonnes > span { flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; } .colonnes i { display: block; width: 100%; max-width: 40px; border-radius: 4px 4px 0 0; background: var(--neutre); } .colonnes .visee i { background: var(--texte); } .bornes { display: flex; justify-content: space-between; margin-top: 4px; }
+.assistants { margin-top: 24px; } .etapes-google { display: grid; gap: 12px; margin: 16px 0; padding-left: 24px; list-style: decimal; max-width: 72ch; } .adresse-retour { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; } .adresse-retour code { overflow-wrap: anywhere; } .non-dits { display: grid; gap: 12px; max-width: 72ch; color: var(--texte-2); }
+
 /* Trois barres par catégorie. Des tirets pour une place que personne ne tient, comme sur le terrain. */
 .histogramme { margin-top: 20px; } .groupes { display: flex; gap: 32px; width: max-content; min-width: 100%; padding-bottom: 8px; } .groupes > li { flex: 0 0 128px; display: grid; gap: 4px; align-content: end; justify-items: start; } .groupes > li > :is(.lien, span) { overflow-wrap: anywhere; }
 .barres { display: grid; grid-template-columns: repeat(auto-fit, 40px); gap: 4px; align-items: end; width: 100%; height: 188px; margin-bottom: 4px; border-bottom: 1px solid var(--neutre); } .valeur { display: block; margin-bottom: 4px; color: var(--texte-2); font-size: 13px; line-height: 16px; text-align: center; white-space: nowrap; }
@@ -520,11 +525,11 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
-@media (forced-colors: active) { .traits .oui, .traits .cite, .suite .oui, .logo, .signe { fill: CanvasText; } .face, .pion, .colonne-pleine > * { forced-color-adjust: none; } .traits .non, .suite .non { fill: GrayText; } .piste > span, .barre, .pastille, .part-voix { forced-color-adjust: none; } }
+@media (forced-colors: active) { .traits .oui, .traits .cite, .suite .oui, .logo, .signe { fill: CanvasText; } .face, .pion, .colonne-pleine > * { forced-color-adjust: none; } .traits .non, .suite .non { fill: GrayText; } .piste > span, .barre, .colonnes i, .pastille, .part-voix { forced-color-adjust: none; } }
 @media print {
   :root { --page: #fff; --carte: #fff; }
   /* Sans cette demande, un navigateur retire les fonds : les noms surlignés disparaîtraient du rapport imprimé. */
-  mark, .domaine, .barre, .pastille, .sources .cliente a { print-color-adjust: exact; }
+  mark, .domaine, .barre, .colonnes i, .pastille, .sources .cliente a { print-color-adjust: exact; }
   /* Les dessins mesurés à l'écran se rangent à la largeur de la feuille. */
   .rapport { zoom: 0.8; } .courbe > svg { width: 100%; height: auto; } .suite svg { width: 100%; }
   .sans-papier, .legal, .chiffres, .tri, .avant { display: none !important; } .pointage thead { position: static; } .bloc { margin-top: 32px; break-inside: avoid-page; } .pointage tr, .depouillement tr { break-inside: avoid; }

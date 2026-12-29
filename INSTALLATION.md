@@ -97,6 +97,25 @@ Quand les neuf réponses sont là, remettez "Fois par question" à 3 et ajoutez 
 
 Relancer la mise en ligne ne perd rien : la base, les clés et les comptes restent en place.
 
+## Relier Google Search Console et Google Analytics
+
+Facultatif, une dizaine de minutes. Employez le compte Google qui voit vos sites dans Search Console et dans Analytics.
+
+1. Ouvrez [Google Cloud](https://console.cloud.google.com/projectcreate), nommez le projet Untold, puis cliquez sur Create.
+2. Activez les trois API, une page chacune, bouton Enable : [Search Console](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com), [Analytics Data](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com), [Analytics Admin](https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com).
+3. Ouvrez [Google Auth Platform](https://console.cloud.google.com/auth/overview) et cliquez sur Get started. Donnez le nom Untold et votre adresse. À l'étape Audience, prenez Personal.
+4. Si Personal n'est pas proposé, prenez External, terminez, puis cliquez sur Publish app dans la page Audience. Sans ce clic, l'accord expire après sept jours.
+5. Ouvrez [Clients](https://console.cloud.google.com/auth/clients), cliquez sur Create client, puis choisissez Web application.
+6. Sous Authorized redirect URIs, collez l'adresse affichée dans Untold, Réglages, Search Console et Analytics. Cliquez sur Create.
+7. Laissez la fenêtre ouverte : le Client secret ne s'affiche qu'une fois.
+8. Chez Cloudflare, Workers & Pages, `untold`, Settings, Variables and Secrets, ajoutez `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`, de type Secret, puis cliquez sur Deploy.
+9. Dans Untold, Réglages, cliquez sur Relier Google et acceptez les deux accès.
+10. Dans l'onglet Performance de chaque site, choisissez ses propriétés, puis Enregistrer.
+
+Google ne demande pas de vérification pour un usage personnel ou pour moins de 100 utilisateurs. En External, un écran prévient que l'application n'est pas vérifiée : c'est la vôtre, vous pouvez continuer.
+
+**Vous devez voir** les visites, les conversions et la liste des pages reprises. Si Google répond `redirect_uri_mismatch`, l'adresse de l'étape 6 diffère de celle d'Untold. Un changement chez Google peut mettre de cinq minutes à quelques heures à s'appliquer.
+
 ## Passer de la version 3 à la version 4
 
 Décompressez la nouvelle archive à part, ouvrez-la, puis copiez ce qu'elle contient dans le dossier du dépôt en acceptant de remplacer les fichiers de même nom. Copiez le contenu, pas le dossier lui-même : le dossier du dépôt cache un sous-dossier `.git` qu'il faut garder. Dans GitHub Desktop, écrivez un résumé, puis Commit et Push. La mise en ligne part seule et ajoute quatre tables à la base. Les relevés déjà faits remplissent le terrain dans les minutes qui suivent, sans nouvel appel payant.

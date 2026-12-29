@@ -44,6 +44,7 @@ export const Confidentialite = () => (
     <p>Le journal garde un an les actions effectuées, avec le pays et une empreinte de l'adresse IP qui ne permet pas de la relire.</p>
     <p>Une mission garde le nom de la personne qui l'a prise. L'application n'en tire ni classement ni décompte par personne.</p>
     <p>Les réponses des moteurs d'IA peuvent citer des personnes. Leur texte s'efface après la durée fixée dans les réglages, un an au départ.</p>
+    <p>Quand un site est relié à Google, l'application lit dans Search Console et Google Analytics des totaux par jour, par page et par origine, sans donnée sur un visiteur en particulier. Ces lectures s'effacent après trente jours. L'accord donné chez Google est gardé chiffré jusqu'à son retrait.</p>
     <h2>Base légale et durées</h2>
     <p><AFaire>Base légale de chaque traitement, durées de conservation retenues</AFaire></p>
     <h2>Destinataires et transferts</h2>

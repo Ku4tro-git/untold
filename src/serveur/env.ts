@@ -12,6 +12,9 @@ export interface Env {
   OPENAI_API_KEY?: string;
   GEMINI_API_KEY?: string;
   ANTHROPIC_API_KEY?: string;
+  /** Facultatifs : sans eux, l'onglet Performance explique comment relier Google. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   /** Réponses demandées à chaque moteur par passage d'une minute. */
   TACHES_PAR_MOTEUR?: string;
   /** Taille maximale de la base en mégaoctets : 500 sur l'offre gratuite, valeur retenue par défaut. */

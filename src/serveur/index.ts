@@ -12,10 +12,11 @@ import { choisirTri, trier } from "./tri.ts";
 import { routesAgence } from "./routes/agence.ts";
 import { routesClients } from "./routes/clients.ts";
 import { routesCompte } from "./routes/compte.ts";
+import { routesGoogle } from "./routes/google.ts";
 import { routesJeu } from "./routes/jeu.ts";
 import { routesSuivi } from "./routes/suivi.ts";
 
-export const ROUTES = [...routesCompte, ...routesClients, ...routesSuivi, ...routesJeu, ...routesAgence];
+export const ROUTES = [...routesCompte, ...routesClients, ...routesSuivi, ...routesJeu, ...routesGoogle, ...routesAgence];
 
 /**
  * Point d'entrée interne, joignable seulement depuis ce Worker. Chaque question y est traitée dans

@@ -21,7 +21,7 @@ const refus = (message: string, statut = 409): Retour => ({ statut, donnees: { c
 /** Relevé simulé : les traits du dernier relevé arrivent peu à peu. */
 let simulation: { client: string; debut: number; arrete: boolean } | null = null;
 
-const FICHIERS: Record<string, string> = { pages: "sources", questions: "questions", pointage: "pointage", ordre: "ordre", sources: "sources", recherches: "recherches", verbatims: "verbatims", ecart: "ecart", terrain: "jeu", trophees: "jeu", missions: "jeu" };
+const FICHIERS: Record<string, string> = { pages: "sources", questions: "questions", pointage: "pointage", ordre: "ordre", sources: "sources", recherches: "recherches", verbatims: "verbatims", ecart: "ecart", terrain: "jeu", trophees: "jeu", missions: "jeu", performance: "performance" };
 /** Une vue enregistrée. Deux vues identiques ne le sont qu'une fois : la seconde renvoie à la première. */
 async function lire(chemin: string): Promise<unknown> {
   const [, client, page] = /^\/api\/clients\/([a-z]+)(?:\/([a-z]+))?/.exec(chemin) ?? [];

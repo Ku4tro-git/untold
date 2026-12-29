@@ -21,6 +21,7 @@ Un projet réunit un ou plusieurs sites, trente au plus. Chaque site a sa marque
 | Missions | Les questions à reprendre, les sites où figurer, les pages lues sans être citées et les robots à laisser entrer. Une mission prise est mesurée par les relevés suivants. Réservé à l'agence |
 | Query fan-outs | Toutes les questions suivies et la réponse de chaque IA, les recherches que les moteurs lancent avant de répondre, et les verbatims : la phrase où chaque réponse nomme la marque |
 | Sources | Les sites et les pages cités, avec leur part, leur évolution, le détail par moteur et ce qui a été lu sans être cité. À côté, l'accès des IA : ce que robots.txt laisse lire aux robots d'OpenAI, de Google et d'Anthropic |
+| Performance | Les visites et les conversions venues des IA, les affichages dans AI Overviews et AI Mode, et les pages du site que les IA reprennent. Demande un compte Google relié |
 | Concurrents | Qui est nommé, dans quel ordre, chez quel moteur et sur quel thème |
 | Fiche | Questions, marques, rythme, budget, lien de partage, espace client, projet. Réservé à l'agence |
 
@@ -74,11 +75,20 @@ Les noms viennent des réponses déjà reçues, sans appel payant de plus. L'app
 
 "Suivre" fait passer une marque dans la fiche du client. Quand un nom ressemble à une marque suivie, "Réunir" le compte comme une autre écriture de cette marque. Vos clients et les rapports partagés ne voient que les marques suivies.
 
+## Google Search Console et Google Analytics
+
+L'onglet Performance réunit trois lectures : les pages citées dans les réponses suivies, les affichages dans l'IA de Google (Search Console) et les visites venues des assistants (Analytics). Le filtre "Citées sans visite" montre les pages qu'une réponse cite sans que personne n'en vienne. "Hors de vos questions" montre celles qu'une IA reprend alors qu'aucune question suivie ne les fait sortir.
+
+L'accès est en lecture seule. Chaque lecture est gardée douze heures. Si Google ne répond pas, l'écran montre la précédente et le dit. INSTALLATION.md donne les étapes.
+
+Google ne transmet pas tout. Search Console compte ses affichages IA [depuis le 18 mai 2026](https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms), sans la question posée et sans séparer AI Overviews d'AI Mode. L'application Gemini n'y est pas. Analytics range les clics venus d'AI Overviews et d'AI Mode [avec la recherche classique](https://support.google.com/analytics/answer/9756891), donc leurs conversions ne se séparent pas. Une visite ouverte depuis l'application d'un assistant arrive souvent sans origine : les visites comptées sont un minimum.
+
 ## Au quotidien
 
 | Besoin | Où |
 |---|---|
 | Ajouter ou remplacer une clé API | Chez Cloudflare, Workers & Pages, `untold`, Settings, Variables and Secrets |
+| Relier ou délier Google | Réglages, Search Console et Analytics |
 | Mot de passe oublié | Un code de secours, ou un lien créé par un administrateur dans Équipe et accès |
 | Plus aucun administrateur ne peut entrer | Donnez une nouvelle valeur à `CODE_INSTALLATION` chez Cloudflare, puis ouvrez `#/installation` pour créer un compte |
 | Relever plus vite | Ajoutez chez Cloudflare la variable `TACHES_PAR_MOTEUR` : 3 réponses par moteur et par minute au départ, 10 au plus |
