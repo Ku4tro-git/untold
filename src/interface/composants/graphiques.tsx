@@ -1,4 +1,4 @@
-// Le camembert des parts de voix et l'histogramme des catégories. La courbe a son propre fichier.
+// Le camembert des parts de voix, la jauge des places et l'histogramme des catégories. La courbe a son propre fichier.
 
 import { useState } from "preact/hooks";
 import type { Couleur, LigneCategorie } from "../../commun/types.ts";
@@ -105,5 +105,27 @@ export function Chronologie({ barres, titre, unite, note }: { barres: Barre[]; t
         </table></div>
       </details>
     </figure>
+  );
+}
+
+/** Demi-ouverture de la jauge, en degrés de part et d'autre de midi. */
+const OUVERTURE = 115;
+const [ARC, MILIEU] = [88, 100];
+const surArc = (degres: number): string => `${(MILIEU + ARC * Math.sin((degres * Math.PI) / 180)).toFixed(2)} ${(MILIEU - ARC * Math.cos((degres * Math.PI) / 180)).toFixed(2)}`;
+
+/** Une case par marque suivie, de la dernière à gauche à la première à droite. Celle du client est verte. */
+export function Jauge({ place, sur, nom }: { place: number; sur: number; nom: string }) {
+  const pas = (2 * OUVERTURE) / sur;
+  const vide = Math.min(3, pas / 4);
+  const ordinal = place === 1 ? "1re" : `${place}e`;
+  return (
+    <svg class="jauge" width={2 * MILIEU} height={150} viewBox={`0 0 ${2 * MILIEU} 150`} role="img" aria-label={`${nom} : ${ordinal} place sur ${sur} marques suivies`}>
+      {Array.from({ length: sur }, (_, i) => {
+        const debut = -OUVERTURE + i * pas;
+        return <path key={i} class={sur - i === place ? "ici" : undefined} d={`M${surArc(debut + vide / 2)}A${ARC} ${ARC} 0 ${pas - vide > 180 ? 1 : 0} 1 ${surArc(debut + pas - vide / 2)}`} />;
+      })}
+      <text class="grand" x={MILIEU} y={104}>{ordinal}</text>
+      <text x={MILIEU} y={128}>sur {sur}</text>
+    </svg>
   );
 }

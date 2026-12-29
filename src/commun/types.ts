@@ -166,6 +166,10 @@ export type LigneSource = Comptage & {
   domaine: string;
   /** Réponses qui le citaient sur la période d'avant. Nul sans période d'avant, ou quand la liste d'avant ne va pas jusqu'à lui. */
   avant: number | null;
+  /** Réponses qui le citent et nomment le client. */
+  nomme: number;
+  /** La catégorie où il est le plus souvent cité : `n` réponses sur les `sur` qu'elle a reçues avec une recherche web. Nom vide : pas encore classée. Nulle quand il n'est jamais cité. */
+  theme: { nom: string; n: number; sur: number } | null;
   marque: { id: string; nom: string; estClient: boolean } | null;
 };
 export type LignePage = Comptage & { url: string; titre: string; domaine: string; marque: LigneSource["marque"] };

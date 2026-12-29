@@ -427,6 +427,15 @@ const photo = async (page, nom, entiere = true) => {
       await page.getByRole("button", { name: "Pages", exact: true }).click();
       await page.getByRole("columnheader", { name: "Page", exact: true }).waitFor();
       await photo(page, "20-pages");
+      await page.locator(".parts button", { hasText: "Concurrents suivis" }).click();
+      const toutesPages = await page.locator(".sources-liste tbody tr").count();
+      await page.locator(".parts button", { hasText: "Discussion" }).click();
+      const discussions = await page.locator(".sources-liste tbody tr").count();
+      verifier(discussions > 0 && discussions < toutesPages, "un format de page filtre les pages citées");
+      await page.getByRole("button", { name: "Sites tiers", exact: true }).click();
+      await page.getByRole("columnheader", { name: "Marque nommée" }).waitFor();
+      verifier(!(await page.locator(".sources-liste").innerText()).includes("tessandrel.example"), "les sites tiers laissent de côté celui du client");
+      await photo(page, "20-sites-tiers");
       await versOnglet("Query fan-outs");
       await versVue("Verbatims");
       await page.getByLabel("Rechercher dans les phrases").fill("frene");

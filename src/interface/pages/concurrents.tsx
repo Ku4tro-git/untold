@@ -4,9 +4,11 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { MOTEURS } from "../../commun/moteurs.ts";
 import type { FicheClient, Pointage } from "../../commun/types.ts";
+import { situer } from "../../commun/position.ts";
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, useAnnonce, useTitre } from "../composants/base.tsx";
 import { EnteteSite, useSession } from "../composants/cadre.tsx";
+import { Jauge } from "../composants/graphiques.tsx";
 import { NomMoteur } from "../composants/moteur.tsx";
 import { Lien } from "../routeur.tsx";
 import { BarreFiltres, ChoixMarques, Coupure, useComparees, useFiltres, useSite, type Comparees } from "../filtres.tsx";
@@ -85,6 +87,29 @@ function ConcurrentsGeo({ p, recharger }: { p: Pointage; recharger: () => Promis
           ))}</ul>
         </details>
       )}
+    </section>
+  );
+}
+
+/** La place du client parmi les marques de sa fiche, et ce qui le sépare de ses deux voisins. */
+function Place({ p }: { p: Pointage }) {
+  const situation = situer(p.marques, p.total.n);
+  if (!situation) return null;
+  const { client, n, place, sur, exaequo, derriere, devant, suivant } = situation;
+  const total = p.total.n;
+  const doute = (net: boolean): string => (net ? "" : ", trop peu pour conclure");
+  return (
+    <section class="bloc">
+      <h2>Place parmi les marques suivies</h2>
+      <div class="place">
+        <Jauge place={place} sur={sur} nom={client} />
+        <div>
+          <p>{client} est nommé dans {taux(n, total)} des réponses. {derriere === 0 ? "Aucun concurrent suivi ne l'est moins souvent" : `${compter(derriere, "concurrent suivi", "concurrents suivis")} sur ${sur - 1} ${derriere < 2 ? "l'est" : "le sont"} moins souvent`}{exaequo > 0 ? `, et ${exaequo < 2 ? "un autre l'est autant" : `${exaequo} autres le sont autant`}` : ""}.</p>
+          {devant && <p>Juste devant, {devant.nom} : {taux(devant.n, total)}{doute(devant.net)}. {compter(devant.n - n + 1, "réponse")} de plus {devant.n - n + 1 < 2 ? "suffirait" : "suffiraient"} pour le dépasser.</p>}
+          {suivant && <p>Juste derrière, {suivant.nom} : {taux(suivant.n, total)}{doute(suivant.net)}.</p>}
+          <p class="discret note">Sur {compter(total, "réponse")}. La comparaison s'arrête aux concurrents de la fiche et ne situe pas la marque dans tout son secteur.</p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -169,6 +194,7 @@ export function PageConcurrents({ id }: { id: string }) {
       <Attendre ressource={ressource} lignes={8}>{(p) => p.total.n === 0 ? <div class="vide"><p>Aucune réponse sur la période</p></div> : (
         <>
           <Coupure depuis={p.depuis} />
+          {comparees === "suivies" && <Place p={p} />}
           {comparees === "geo" && p.geo ? <ConcurrentsGeo p={p} recharger={ressource.recharger} /> : suivies(p)}
           <SelonLeMoteur p={p} comparees={comparees} />
           <FaceAFace p={p} periode={nommerPeriode(p, filtres.periode)} />

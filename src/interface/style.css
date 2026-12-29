@@ -259,6 +259,12 @@ th, td { padding: 0; } th { font-weight: 400; } thead th { color: var(--texte-3)
 /* Part de chaque genre de site : une seule teinte neutre, le bleu pour le site du client */
 .parts li { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px 24px; align-items: center; padding: 8px 0; } .parts .lien { text-decoration: none; } .parts .lien:hover { text-decoration: underline; } .parts [aria-pressed="true"] { font-weight: 500; text-decoration: underline; } .parts strong { text-align: right; } .parts .piste { grid-column: 1 / -1; grid-row: 2; height: 8px; background: none; } .parts .piste .faite { background: var(--neutre); } .parts .du-client .piste .faite { background: var(--cite); } .parts .discret { grid-column: 1 / -1; }
 
+/* Trois répartitions côte à côte : la barre passe sous le nom, faute de largeur */
+.profils { display: grid; gap: 24px 48px; } .profils > div { min-width: 0; } .profils .lien:disabled { color: var(--texte-3); opacity: 1; text-decoration: none; }
+/* La jauge des places : une case par marque suivie, celle du client en vert */
+.place { display: grid; gap: 16px 48px; align-items: center; } .place p + p { margin-top: 8px; } .place > div { max-width: 60ch; }
+.jauge { display: block; } .jauge path { fill: none; stroke: var(--adverse); stroke-width: 12; } .jauge .ici { stroke: var(--client); } .jauge text { text-anchor: middle; fill: var(--texte-2); font-size: 14px; } .jauge .grand { fill: var(--texte); font-size: 36px; font-weight: 500; }
+
 /* Une marque ou un thème par ligne, un moteur par colonne. La valeur la plus haute se lit à sa graisse. */
 .matrice th:first-child { overflow-wrap: anywhere; } .matrice th, .matrice td { padding: 8px 0 8px 12px; border-bottom: 1px solid var(--filet); } .matrice th:first-child { padding-left: 0; } .matrice thead th { padding-top: 0; vertical-align: bottom; } .matrice td { color: var(--texte-2); white-space: nowrap; } .matrice .haute { color: var(--texte); font-weight: 500; } .matrice .nulle { color: var(--texte-3); font-weight: 400; } .matrice .cliente > th, .matrice th[scope="row"] .lien { text-decoration: none; } .matrice .cliente > th { font-weight: 500; } .matrice .cliente > *, .matrice td.cliente { background: var(--marge); } .matrice .cliente > th { box-shadow: -8px 0 0 var(--marge); } .matrice .cliente > td:last-child, .matrice td.cliente { box-shadow: 8px 0 0 var(--marge); } .matrice th[scope="row"] .lien:hover { text-decoration: underline; }
 
@@ -512,6 +518,12 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 }
 
 /* Assez de place pour écrire l'état et les traits sur une ligne, tant qu'ils sont cinq au plus. Sinon, ils restent l'un sous l'autre. */
+@media (min-width: 640px) {
+  .place { grid-template-columns: 200px minmax(0, 1fr); }
+  .profils .parts li, .duo.egal .parts li { grid-template-columns: minmax(0, 1fr) 48px; padding: 8px 0; } .profils .parts .piste, .duo.egal .parts .piste { grid-column: 1 / -1; grid-row: 2; } .profils .parts .discret, .duo.egal .parts .discret { grid-column: 1 / -1; }
+  .liste.tiers td.principal { width: 30%; }
+}
+@media (min-width: 960px) { .profils { grid-template-columns: repeat(3, minmax(0, 1fr)); } .duo.egal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1280px) {
   .plateau li { padding: 2px 0; }
   .plateau:not(.serre) :is(.tuile, .hors-jeu) { height: 48px; } .plateau:not(.serre) .face { flex-direction: row; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; line-height: 20px; } .plateau:not(.serre) :is(.face.libre, .eteinte .face) { padding: 0 11px; } .plateau:not(.serre) .face:has(> .muette) { flex-direction: column; align-items: start; justify-content: center; gap: 0; font-size: 13px; line-height: 16px; } .plateau:not(.serre) .traits { align-self: center; flex: none; }
