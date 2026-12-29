@@ -3,17 +3,17 @@
 import { useMemo, useState } from "preact/hooks";
 import { sansAccent } from "../../commun/mots.ts";
 import { comparer } from "../../commun/statistiques.ts";
-import { FICHES } from "../../commun/moteurs.ts";
 import { GENRES, genreDe, NOMS_GENRES, type Genre } from "../../commun/typologie.ts";
 import type { LignePage, LigneSource, PageSource, VueSources } from "../../commun/types.ts";
 import { useDonnees } from "../api.ts";
 import { Attendre, Selection, useTitre } from "../composants/base.tsx";
 import { EnteteSite } from "../composants/cadre.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { BarreFiltres, Coupure, useFiltres, useRetenu, useSite } from "../filtres.tsx";
 import { compter, nombre, taux } from "../format.ts";
 import { Lien } from "../routeur.tsx";
-import { PAR_RAPPORT } from "../textes.ts";
+import { reference } from "../textes.ts";
 
 type Genree<T> = T & { genre: Genre };
 type Affichage = "tous" | "nouveaux" | "hausse" | "baisse" | "lus";
@@ -72,7 +72,7 @@ const Evolution = ({ s, v }: { s: LigneSource; v: VueSources }) => {
 
 const MONTREES = 40;
 
-function TableSites({ sources, v, id, adresse, reference }: { sources: Array<Genree<LigneSource>>; v: VueSources; id: string; adresse: string; reference: string }) {
+function TableSites({ sources, v, id, adresse, contre }: { sources: Array<Genree<LigneSource>>; v: VueSources; id: string; adresse: string; contre: string }) {
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [tout, setTout] = useState(false);
   const visibles = tout ? sources : sources.slice(0, MONTREES);
@@ -81,7 +81,7 @@ function TableSites({ sources, v, id, adresse, reference }: { sources: Array<Gen
       <table class="liste sources-liste" style={{ "--colonnes": 4 }}>
         <thead><tr>
           <th scope="col">Site</th><th scope="col" class="droite">Cité dans</th><th scope="col" class="droite">Évolution</th><th scope="col" class="droite grand-ecran">Citations</th><th scope="col" class="droite">Questions</th>
-          {v.moteurs.map((m) => <th scope="col" class="droite grand-ecran" key={m}>{FICHES[m].nom}</th>)}<th scope="col" class="droite">Lu, pas cité</th>
+          {v.moteurs.map((m) => <th scope="col" class="droite grand-ecran" key={m}><NomMoteur moteur={m} /></th>)}<th scope="col" class="droite">Lu, pas cité</th>
         </tr></thead>
         <tbody>{visibles.map((s) => (
           <tr key={s.domaine} class={s.marque?.estClient ? "cliente" : undefined}>
@@ -100,7 +100,7 @@ function TableSites({ sources, v, id, adresse, reference }: { sources: Array<Gen
         ))}</tbody>
       </table>
       {visibles.length < sources.length && <button type="button" class="lien" onClick={() => setTout(true)}>Voir les {nombre(sources.length)} sites</button>}
-      <p class="discret note">Cité dans : part des {compter(v.citables, "réponse")} données avec une recherche web. Évolution : en points, {reference}, en gris quand l'écart peut tenir au hasard. Citations : une par page citée dans une réponse. Lu, pas cité : réponses où le moteur a ouvert le site sans y renvoyer.</p>
+      <p class="discret note">Cité dans : part des {compter(v.citables, "réponse")} données avec une recherche web. Évolution : en points, {contre}, en gris quand l'écart peut tenir au hasard. Citations : une par page citée dans une réponse. Lu, pas cité : réponses où le moteur a ouvert le site sans y renvoyer.</p>
     </>
   );
 }
@@ -109,7 +109,7 @@ function TablePages({ pages, v }: { pages: Array<Genree<LignePage>>; v: VueSourc
   return (
     <>
       <table class="liste sources-liste" style={{ "--colonnes": 3 }}>
-        <thead><tr><th scope="col">Page</th><th scope="col" class="droite">Citée dans</th><th scope="col" class="droite">Questions</th>{v.moteurs.map((m) => <th scope="col" class="droite grand-ecran" key={m}>{FICHES[m].nom}</th>)}<th scope="col" class="droite">Lue, pas citée</th></tr></thead>
+        <thead><tr><th scope="col">Page</th><th scope="col" class="droite">Citée dans</th><th scope="col" class="droite">Questions</th>{v.moteurs.map((m) => <th scope="col" class="droite grand-ecran" key={m}><NomMoteur moteur={m} /></th>)}<th scope="col" class="droite">Lue, pas citée</th></tr></thead>
         <tbody>{pages.map((p) => (
           <tr key={p.url} class={p.marque?.estClient ? "cliente" : undefined}>
             <td class="principal"><LienExterne url={p.url}>{p.titre || p.url}</LienExterne><span class="discret genre">{p.domaine}, {p.marque && !p.marque.estClient ? `${p.marque.nom}, concurrent` : NOMS_GENRES[p.genre].toLowerCase()}</span></td>
@@ -151,7 +151,7 @@ export function PageSources({ id }: { id: string }) {
     <>
       <EnteteSite id={id} titre="Sources" />
       <VuesSources id={id} ici="citations" />
-      <BarreFiltres site={id} filtres={filtres} changer={changer}>
+      <BarreFiltres site={id} filtres={filtres} changer={changer} comparable>
         <Selection discret libelle="Genre de site" valeur={genre} onChange={setGenre} options={[["tous", "Tous les genres de sites"], ...presents.map((g): [Genre, string] => [g, NOMS_GENRES[g]])]} />
         <input class="cherche" type="search" placeholder="Rechercher" aria-label="Rechercher un site ou une page" value={cherche} onInput={(e) => setCherche(e.currentTarget.value)} />
       </BarreFiltres>
@@ -165,7 +165,7 @@ export function PageSources({ id }: { id: string }) {
               <header class="sous-entete"><h2>Classement</h2><div class="choix" role="group" aria-label="Présentation">{choix("sites", "Sites")}{choix("pages", "Pages")}</div>
                 {vue === "sites" && <Selection discret libelle="Sites affichés" valeur={affichage} onChange={setAffichage} options={[["tous", "Tous les sites"], ["nouveaux", "Nouveaux"], ["hausse", "En hausse"], ["baisse", "En baisse"], ["lus", "Lus sans être cités"]]} />}</header>
               {(vue === "sites" ? visibles : pagesVisibles).length === 0 ? <p class="discret">Rien dans ce cas</p>
-                : vue === "sites" ? <TableSites sources={visibles} v={v} id={id} adresse={adresse} reference={PAR_RAPPORT[filtres.periode]} /> : <TablePages pages={pagesVisibles} v={v} />}
+                : vue === "sites" ? <TableSites sources={visibles} v={v} id={id} adresse={adresse} contre={reference(filtres.periode, null, filtres.comparer !== null).rapport} /> : <TablePages pages={pagesVisibles} v={v} />}
               {vue === "sites" && affichage === "tous" && genre === "tous" && !mot && v.perdus.length > 0 && (
                 <p class="aide perdus">Cités avant, absents cette fois : {v.perdus.slice(0, 8).map((p) => `${p.domaine} (${p.avant})`).join(", ")}{v.perdus.length > 8 ? `, et ${v.perdus.length - 8} de plus` : ""}</p>
               )}

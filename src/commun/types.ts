@@ -143,8 +143,8 @@ export type Pointage = {
   releves: Releve[];
   total: Bilan;
   comparaison: Comparaison | null;
-  /** Les relevés choisis pour la comparaison : réponses reçues, et réponses qui nomment chaque marque suivie. Nul sans choix. */
-  enFace: { n: number; marques: Record<string, number> } | null;
+  /** Les relevés choisis pour la comparaison : date du premier et du dernier, réponses reçues, et réponses qui nomment chaque marque suivie. Nul sans choix. */
+  enFace: { du: number; au: number; n: number; marques: Record<string, number> } | null;
   categories: LigneCategorie[];
   parMoteur: Partial<Record<MoteurId, Bilan>>;
   questions: Array<{ id: string; texte: string; theme: string | null; active: boolean; cases: Partial<Record<MoteurId, Case>> }>;

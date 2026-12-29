@@ -2,14 +2,24 @@
 
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { FICHES, MOTEURS } from "../../commun/moteurs.ts";
+import { MOTEURS } from "../../commun/moteurs.ts";
 import type { FicheClient, Pointage } from "../../commun/types.ts";
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, useAnnonce, useTitre } from "../composants/base.tsx";
 import { EnteteSite, useSession } from "../composants/cadre.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
+import { Lien } from "../routeur.tsx";
 import { BarreFiltres, ChoixMarques, Coupure, useComparees, useFiltres, useSite, type Comparees } from "../filtres.tsx";
 import { compter, enumerer, nombre, taux } from "../format.ts";
-import { Depouillement, Evolution, lire, PartDeVoix, QuiEstNomme, type Comptee } from "./pointage.tsx";
+import { Depouillement, Evolution, FaceAFace, lire, nommerPeriode, ParCategorie, PartDeVoix, PartsDeVoix, QuiEstNomme, type Comptee } from "./pointage.tsx";
+
+/** Qui est nommé, puis où la marque manque pendant qu'un concurrent est là. */
+export const VuesConcurrents = ({ id, ici }: { id: string; ici: "marques" | "ecart" }) => (
+  <nav class="choix vues" aria-label="Concurrents">
+    <Lien vers={`/clients/${id}/concurrents`} aria-current={ici === "marques" ? "page" : undefined}>Marques nommées</Lien>
+    <Lien vers={`/clients/${id}/ecart`} aria-current={ici === "ecart" ? "page" : undefined}>Écart concurrentiel</Lien>
+  </nav>
+);
 
 /** Sous les marques suivies, ce que cette vue ne montre pas. */
 export function HorsFiche({ p, voir }: { p: Pointage; voir?: () => void }) {
@@ -95,8 +105,8 @@ function SelonLeMoteur({ p, comparees }: { p: Pointage; comparees: Comparees }) 
   // Sur une période trop longue, le classement GEO s'arrête aux réponses récentes : leur part par moteur n'est plus connue.
   if (retenues.length < 2 || n < p.total.n) return null;
   const mentions = marques.reduce((t, m) => t + m.n, 0);
-  const colonnes: Array<{ cle: string; nom: string; valeur: (x: Comptee) => number; sur: number; large?: true }> = [
-    ...moteurs.map((m) => ({ cle: m, nom: FICHES[m].nom, valeur: (x: Comptee) => x.moteurs[m], sur: p.parMoteur[m]!.n })),
+  const colonnes: Array<{ cle: string; nom: ComponentChildren; valeur: (x: Comptee) => number; sur: number; large?: true }> = [
+    ...moteurs.map((m) => ({ cle: m, nom: <NomMoteur moteur={m} />, valeur: (x: Comptee) => x.moteurs[m], sur: p.parMoteur[m]!.n })),
     { cle: "premier", nom: "En premier", valeur: (x: Comptee) => x.premier, sur: n, large: true },
     { cle: "voix", nom: "Part de voix", valeur: (x: Comptee) => x.n, sur: mentions },
   ];
@@ -120,19 +130,19 @@ function SelonLeMoteur({ p, comparees }: { p: Pointage; comparees: Comparees }) 
   );
 }
 
-function SelonLeTheme({ p, themes }: { p: Pointage; themes: string[] }) {
+function SelonLaCategorie({ p, themes }: { p: Pointage; themes: string[] }) {
   const presents = themes.map((theme) => ({ theme, n: p.questions.filter((q) => (q.theme ?? "") === theme).flatMap((q) => Object.values(q.cases)).reduce((t, c) => t + c.n, 0) })).filter((t) => t.n > 0);
   const marques = [...p.marques.filter((m) => m.estClient), ...p.marques.filter((m) => !m.estClient && m.n > 0).slice(0, 4)];
   if (presents.length < 2 || marques.length < 2) return null;
   return (
     <section class="bloc">
-      <h2>Selon le thème</h2>
-      <div class="defile" tabIndex={0} role="region" aria-label="Présence de chaque marque selon le thème"><table class="matrice large">
-        <thead><tr><th scope="col">Thème</th>{marques.map((m) => <th scope="col" class="droite" key={m.id}>{m.nom}</th>)}</tr></thead>
+      <h2>Selon la catégorie</h2>
+      <div class="defile" tabIndex={0} role="region" aria-label="Présence de chaque marque selon la catégorie"><table class="matrice large">
+        <thead><tr><th scope="col">Catégorie</th>{marques.map((m) => <th scope="col" class="droite" key={m.id}>{m.nom}</th>)}</tr></thead>
         <tbody>{presents.map(({ theme, n }) => {
           const valeurs = marques.map((m) => m.themes[theme] ?? 0);
           return (
-            <tr key={theme}><th scope="row">{theme || "Sans thème"}</th>{marques.map((m, i) => (
+            <tr key={theme}><th scope="row">{theme || "En cours de classement"}</th>{marques.map((m, i) => (
               <td key={m.id} class={`droite ${m.estClient ? "cliente" : ""} ${valeurs[i]! > 0 && valeurs[i] === plusHaute(valeurs) ? "haute" : valeurs[i] === 0 ? "nulle" : ""}`} title={`${valeurs[i]} sur ${n}`}>{taux(valeurs[i]!, m.n > 0 && Object.keys(m.themes).length === 0 ? 0 : n)}</td>
             ))}</tr>
           );
@@ -154,14 +164,18 @@ export function PageConcurrents({ id }: { id: string }) {
   return (
     <>
       <EnteteSite id={id} titre="Concurrents" />
-      <BarreFiltres site={id} filtres={filtres} changer={changer}>{agence && <ChoixMarques valeur={comparees} onChange={setComparees} />}</BarreFiltres>
+      <VuesConcurrents id={id} ici="marques" />
+      <BarreFiltres site={id} filtres={filtres} changer={changer} comparable>{agence && <ChoixMarques valeur={comparees} onChange={setComparees} />}</BarreFiltres>
       <Attendre ressource={ressource} lignes={8}>{(p) => p.total.n === 0 ? <div class="vide"><p>Aucune réponse sur la période</p></div> : (
         <>
           <Coupure depuis={p.depuis} />
           {comparees === "geo" && p.geo ? <ConcurrentsGeo p={p} recharger={ressource.recharger} /> : suivies(p)}
           <SelonLeMoteur p={p} comparees={comparees} />
+          <FaceAFace p={p} periode={nommerPeriode(p, filtres.periode)} />
           <Evolution p={p} comparees={comparees} />
-          {comparees === "suivies" && <SelonLeTheme p={p} themes={site?.themes ?? []} />}
+          <PartsDeVoix p={p} />
+          <ParCategorie p={p} {...(filtres.theme === null && { filtrer: (theme: string) => { changer({ theme }); scrollTo({ top: 0 }); } })} />
+          {comparees === "suivies" && <SelonLaCategorie p={p} themes={site?.themes ?? []} />}
         </>
       )}</Attendre>
     </>

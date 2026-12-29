@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { remplir, tracer, type Point } from "../../commun/lissage.ts";
 import { marge } from "../../commun/statistiques.ts";
 import type { Couleur, Pointage } from "../../commun/types.ts";
-import { dateCourte, dateLongue, taux } from "../format.ts";
+import { compter, dateCourte, dateLongue, taux } from "../format.ts";
 
 export type MarqueTracee = { id: string; nom: string; estClient: boolean; couleur: Couleur; n: number };
 type Serie = { id: string; nom: string; estClient: boolean; couleur: Couleur; valeurs: number[] };
@@ -14,14 +14,25 @@ const BULLE = 248;
 /** Une marque sans couleur, hors de la fiche ou à partir du sixième concurrent, se trace en gris interrompu. */
 const TIRETS = ["7 5", "1 5", "12 5", "7 5 1 5", "3 5"];
 
-/** Classe qui donne sa couleur à une marque. Les cinq teintes ne servent qu'ici, là où des lignes se croisent. */
-const teinte = (m: { estClient: boolean; couleur: Couleur }): string => (m.estClient ? "cliente" : m.couleur ? `teinte-${m.couleur}` : "");
+/** Classe qui donne sa couleur à une marque. Les cinq teintes ne servent qu'aux courbes et au camembert. */
+export const teinte = (m: { estClient: boolean; couleur: Couleur }): string => (m.estClient ? "cliente" : m.couleur ? `teinte-${m.couleur}` : "");
+
+/** "indice" : sur 100 réponses, celles qui nomment la marque. "voix" : sur 100 mentions, celles de la marque. */
+export type MesureTracee = "indice" | "voix";
+const MESURES: Record<MesureTracee, { titre: string; base: [string, string]; colonne: string }> = {
+  indice: { titre: "Indice de visibilité de chaque marque, de 0 à 100, relevé par relevé.", base: ["réponse", "réponses"], colonne: "Réponses" },
+  voix: { titre: "Part de voix de chaque marque, relevé par relevé.", base: ["mention", "mentions"], colonne: "Mentions" },
+};
 
 /**
- * Le client avec sa marge, les cinq premières autres marques, sur une seule échelle. Les lignes sont lissées entre deux
+ * Le client et les cinq premières autres marques, sur une seule échelle. L'indice de visibilité porte la marge du client. Les lignes sont lissées entre deux
  * relevés et passent par chaque valeur mesurée : la bulle et le tableau donnent toujours les chiffres d'origine.
  */
-export function Courbe({ evolution, marques, note }: Pick<Pointage, "evolution"> & { marques: MarqueTracee[]; note: string }) {
+export function Courbe({ evolution: tous, marques, note, mesure = "indice" }: Pick<Pointage, "evolution"> & { marques: MarqueTracee[]; note: string; mesure?: MesureTracee }) {
+  // Sans aucune mention, une part de voix n'existe pas : la courbe saute ce relevé au lieu d'y tomber à zéro.
+  const evolution = mesure === "indice" ? tous
+    : tous.flatMap((e) => { const n = marques.reduce((t, m) => t + (e.marques[m.id] ?? 0), 0); return n > 0 ? [{ ...e, n }] : []; });
+  const ecrire = (k: number, n: number): string => (mesure === "voix" ? taux(k, n) : taux(k, n).replace("\u00A0%", ""));
   const cadre = useRef<HTMLDivElement>(null);
   const [largeur, setLargeur] = useState(0);
   const [vise, setVise] = useState<number | null>(null);
@@ -35,7 +46,7 @@ export function Courbe({ evolution, marques, note }: Pick<Pointage, "evolution">
   const cliente = marques.find((m) => m.estClient);
   const suivies = [...(cliente ? [cliente] : []), ...marques.filter((m) => !m.estClient && m.n > 0).slice(0, AUTRES)];
   const series: Serie[] = suivies.map(({ id: marque, nom, estClient, couleur }) => ({ id: marque, nom, estClient, couleur, valeurs: evolution.map((e) => (e.marques[marque] ?? 0) / e.n) }));
-  const marges = cliente ? evolution.map((e) => marge(e.marques[cliente.id] ?? 0, e.n)) : [];
+  const marges = cliente && mesure === "indice" ? evolution.map((e) => marge(e.marques[cliente.id] ?? 0, e.n)) : [];
 
   const large = largeur >= 560;
   // Au-delà de quatre lignes, un peu plus de hauteur les écarte.
@@ -86,9 +97,9 @@ export function Courbe({ evolution, marques, note }: Pick<Pointage, "evolution">
             e.preventDefault();
             setVise((v) => Math.max(0, Math.min(evolution.length - 1, (v ?? evolution.length - 1) + sens)));
           }}>
-          <title id={id}>Part des réponses qui nomment chaque marque, relevé par relevé. Flèches gauche et droite pour lire les valeurs.</title>
+          <title id={id}>{MESURES[mesure].titre} Flèches gauche et droite pour lire les valeurs.</title>
           {graduations.map((g) => (
-            <g key={g}><line class="grille" x1={bord.gauche} x2={largeur - bord.droite} y1={y(g)} y2={y(g)} /><text class="axe" x={bord.gauche - 12} y={y(g) + 4} text-anchor="end">{Math.round(g * 100)}{"\u00A0%"}</text></g>
+            <g key={g}><line class="grille" x1={bord.gauche} x2={largeur - bord.droite} y1={y(g)} y2={y(g)} /><text class="axe" x={bord.gauche - 12} y={y(g) + 4} text-anchor="end">{Math.round(g * 100)}{mesure === "voix" && "\u00A0%"}</text></g>
           ))}
           {dates.map((i) => (
             <text key={i} class="axe" x={x(i)} y={hauteur - 8} text-anchor={i === 0 ? "start" : i === evolution.length - 1 ? "end" : "middle"}>{dateCourte(evolution[i]!.date)}</text>
@@ -113,17 +124,17 @@ export function Courbe({ evolution, marques, note }: Pick<Pointage, "evolution">
       {vise !== null && largeur > 0 && (
         <div class="bulle" style={{ left: `${placer(x(vise))}px`, width: `${BULLE}px` }}>
           <p>{dateLongue(evolution[vise]!.date)}</p>
-          <ul>{series.map((s) => <li key={s.id}><svg width="12" height="8" aria-hidden="true"><path {...ligne(s)} d="M2 4h8" /></svg><strong>{taux(evolution[vise]!.marques[s.id] ?? 0, evolution[vise]!.n)}</strong><span>{s.nom}</span></li>)}</ul>
-          <p class="discret">{evolution[vise]!.n} réponses</p>
+          <ul>{series.map((s) => <li key={s.id}><svg width="12" height="8" aria-hidden="true"><path {...ligne(s)} d="M2 4h8" /></svg><strong>{ecrire(evolution[vise]!.marques[s.id] ?? 0, evolution[vise]!.n)}</strong><span>{s.nom}</span></li>)}</ul>
+          <p class="discret">{compter(evolution[vise]!.n, ...MESURES[mesure].base)}</p>
         </div>
       )}
       <p class="discret note">{note}</p>
       <details class="chiffres">
         <summary>Voir les chiffres</summary>
         <div class="defile" tabIndex={0} role="region" aria-label="Chiffres de la courbe"><table>
-          <thead><tr><th>Relevé</th><th class="droite">Réponses</th>{series.map((s) => <th class="droite" key={s.id}>{s.nom}</th>)}</tr></thead>
+          <thead><tr><th>Relevé</th><th class="droite">{MESURES[mesure].colonne}</th>{series.map((s) => <th class="droite" key={s.id}>{s.nom}</th>)}</tr></thead>
           <tbody>{[...evolution].reverse().map((e) => (
-            <tr key={e.releveId}><td>{dateCourte(e.date)}</td><td class="droite">{e.n}</td>{series.map((s) => <td class="droite" key={s.id}>{taux(e.marques[s.id] ?? 0, e.n)}</td>)}</tr>
+            <tr key={e.releveId}><td>{dateCourte(e.date)}</td><td class="droite">{e.n}</td>{series.map((s) => <td class="droite" key={s.id}>{ecrire(e.marques[s.id] ?? 0, e.n)}</td>)}</tr>
           ))}</tbody>
         </table></div>
       </details>

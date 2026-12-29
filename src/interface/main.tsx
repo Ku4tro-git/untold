@@ -14,6 +14,7 @@ import { PageFiche } from "./pages/fiche.tsx";
 import { PageCompte, PageDepenses, PageEquipe, PageJournal, PageReglages } from "./pages/gestion.tsx";
 import { PageApercu } from "./pages/apercu.tsx";
 import { PageConcurrents } from "./pages/concurrents.tsx";
+import { PageEcart } from "./pages/ecart.tsx";
 import { Conditions, Confidentialite, Introuvable, MentionsLegales } from "./pages/legal.tsx";
 import { PageMissions } from "./pages/missions.tsx";
 import { PageQuestion } from "./pages/question.tsx";
@@ -58,6 +59,7 @@ function Interieur({ moi, quitter }: { moi: Moi; quitter: () => void }) {
       if (p.onglet === "questions") return <PageRecherches key={id} id={id} />;
       if (p.onglet === "sources") return <PageSources key={id} id={id} />;
       if (p.onglet === "concurrents") return <PageConcurrents key={id} id={id} />;
+      if (p.onglet === "ecart") return <PageEcart key={id} id={id} />;
       if (p.onglet === "verbatims") return <PageVerbatims key={id} id={id} />;
       if (p.onglet === "robots") return <PageRobots key={id} id={id} />;
       if (agence && p.onglet === "missions") return <PageMissions key={id} id={id} />;

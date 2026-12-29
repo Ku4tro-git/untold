@@ -275,7 +275,7 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
     : (await db.prepare(`SELECT ${COLONNES_RELEVE} FROM releves WHERE client_id = ?1 AND recues > 0 AND cree_le >= ?2 AND cree_le < ?3 ORDER BY cree_le DESC LIMIT 400`)
       .bind(client.id, Math.min(voulue.debut, evolutive.debut), evolutive.fin).all<LigneReleve>()).results.map(versReleve);
 
-  const [questions, marques, actuelles, avant, parts, sources, classement, etat, application, categories, enFace] = await db.batch([
+  const [questions, marques, actuelles, avant, parts, sources, classement, etat, application, categories, enFace, datesEnFace] = await db.batch([
     db.prepare(QUESTIONS).bind(client.id, filtres.theme),
     db.prepare("SELECT * FROM marques WHERE client_id = ?1 ORDER BY est_client DESC, cree_le").bind(client.id),
     lier(CASES, voulue),
@@ -302,7 +302,9 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
     lier(
       `SELECT COALESCE(q.theme, '') AS theme, COUNT(*) AS n, SUM(p.nomme) AS client, SUM(json_array_length(p.mentions) > p.nomme) AS concurrents, SUM(json_array_length(p.mentions) = 0) AS aucune
        FROM reponses p CROSS JOIN questions q ON q.id = p.question_id WHERE ${DANS_LA_PERIODE} GROUP BY 1 ORDER BY q.theme IS NULL, 1`, voulue),
-    ...(filtres.comparer ? [lier(`SELECT json_extract(m.value, '$.m') AS id, COUNT(*) AS n FROM reponses p, json_each(p.mentions) m WHERE ${DANS_LA_PERIODE} GROUP BY 1`, precedente)] : []),
+    ...(filtres.comparer ? [lier(`SELECT json_extract(m.value, '$.m') AS id, COUNT(*) AS n FROM reponses p, json_each(p.mentions) m WHERE ${DANS_LA_PERIODE} GROUP BY 1`, precedente),
+      db.prepare("SELECT MIN(cree_le) AS du, MAX(cree_le) AS au FROM releves WHERE client_id = ?1 AND recues > 0 AND cree_le >= ?2 AND cree_le < ?3 AND (?4 IS NULL OR id = ?4)")
+        .bind(client.id, precedente.debut, precedente.fin, precedente.releve)] : []),
   ]);
 
   const lignes = actuelles!.results as LigneCase[];
@@ -359,6 +361,7 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
     total: bilan,
     comparaison: mettreEnRegard(lignes, lignesAvant),
     enFace: enFace ? {
+      ...(datesEnFace!.results[0] as { du: number; au: number }),
       n: lignesAvant.reduce((t, l) => t + l.n, 0),
       marques: Object.fromEntries((enFace.results as Array<{ id: string; n: number }>).filter((l) => suivies.some((m) => m.id === l.id)).map((l) => [l.id, l.n])),
     } : null,

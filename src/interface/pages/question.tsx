@@ -5,9 +5,10 @@ import type { DetailQuestion, Reponse } from "../../commun/types.ts";
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Champ, Confirmer, Dialogue, Formulaire, Selection, useAnnonce, useTitre } from "../composants/base.tsx";
 import { aller, OngletsSite, provenance, Retour, useSession } from "../composants/cadre.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne, TexteReponse } from "../composants/texte.tsx";
 import { Legende, Traits } from "../composants/traits.tsx";
-import { useFiltres, usePasse } from "../filtres.tsx";
+import { releveLu, useFiltres } from "../filtres.tsx";
 import { compter, dateCourte, dateHeure, phraseCase, typo } from "../format.ts";
 
 const resumer = (r: Reponse): string => {
@@ -93,10 +94,9 @@ export function PageQuestion({ id, questionId }: { id: string; questionId: strin
   const { moi } = useSession();
   const agence = moi.role !== "client";
   const annoncer = useAnnonce();
-  const [releve, setReleve] = useState<string | null>(null);
-  // On arrive ici depuis un onglet filtré : la réponse ouverte est celle du moteur qu'on y lisait.
+  // On arrive ici depuis un onglet filtré : les réponses ouvertes sont celles du relevé qu'on y lisait.
   const { filtres } = useFiltres(id);
-  const [moteur, setMoteur] = usePasse<MoteurId | null>(`moteur:${questionId}`, filtres.moteur === "tous" ? null : filtres.moteur);
+  const [releve, setReleve] = useState<string | null>(() => releveLu(filtres.periode));
   const [origine] = useState(() => { const de = provenance(); return de?.startsWith(`/clients/${id}`) ? de : undefined; });
   const [fenetre, setFenetre] = useState<"recopier" | "supprimer" | null>(null);
   const ressource = useDonnees<DetailQuestion>(`/api/clients/${id}/questions/${questionId}${releve ? `?releve=${releve}` : ""}`, true);
@@ -122,10 +122,7 @@ export function PageQuestion({ id, questionId }: { id: string; questionId: strin
       <Retour vers={origine ?? `/clients/${id}/questions`}>{RETOURS[origine?.slice(`/clients/${id}`.length) ?? "/questions"] ?? "Retour"}</Retour>
       <Attendre ressource={ressource} lignes={8}>{(d) => {
         const presents = MOTEURS.filter((m) => d.historique.some((h) => h.cases[m]) || d.observations.some((o) => o.moteur === m));
-        const courant = moteur && presents.includes(moteur) ? moteur : (presents[0] ?? "chatgpt");
         const colonnes = d.historique.slice(0, 8).reverse();
-        const reponses = d.reponses.filter((r) => r.moteur === courant);
-        const observations = d.observations.filter((r) => r.moteur === courant);
         return (
           <>
             <header class="entete">
@@ -140,7 +137,7 @@ export function PageQuestion({ id, questionId }: { id: string; questionId: strin
                       <th key={h.releveId}><button type="button" aria-pressed={h.releveId === d.releveId} onClick={() => setReleve(h.releveId)}>{dateCourte(h.date)}</button></th>
                     ))}</tr></thead>
                     <tbody>{presents.map((m) => (
-                      <tr key={m}><th scope="row">{FICHES[m].nom}</th>{colonnes.map((h) => (
+                      <tr key={m}><th scope="row"><NomMoteur moteur={m} /></th>{colonnes.map((h) => (
                         <td key={h.releveId} class={h.releveId === d.releveId ? "choisi" : undefined}>{h.cases[m] ? <Traits traits={h.cases[m].traits} libelle={phraseCase(FICHES[m].nom, h.cases[m])} /> : <span class="discret">n. d.</span>}</td>
                       ))}</tr>
                     ))}</tbody>
@@ -148,13 +145,20 @@ export function PageQuestion({ id, questionId }: { id: string; questionId: strin
                   <Legende />
                 </section>
                 <section class="bloc">
-                  <div class="choix" role="group" aria-label="Moteur">{presents.map((m) => (
-                    <button type="button" key={m} aria-pressed={m === courant} onClick={() => setMoteur(m)}>Selon {FICHES[m].nom}</button>
-                  ))}</div>
+                  <h2 class="invisible">Réponses</h2>
                   {d.geo.length > 0 && <p class="discret note"><span class="concurrent">Souligné</span> : marque suivie. <span class="concurrent geo">En pointillé</span> : concurrent GEO.</p>}
-                  {reponses.map((r, i) => <BlocReponse key={r.id} r={r} numero={i + 1} d={d} reperees={reperees} ouvert={i === 0} />)}
-                  {reponses.length === 0 && <p class="discret">Pas de réponse de {FICHES[courant].nom} à ce relevé</p>}
-                  {observations.length > 0 && <><h2 class="espace">Vu dans l'application</h2>{observations.map((r, i) => <BlocReponse key={r.id} r={r} numero={i + 1} d={d} reperees={reperees} ouvert={false} {...(agence && { retirer: () => void retirer.lancer(r.id) })} />)}</>}
+                  <div class="par-ia reponses-entieres" style={{ "--ia": presents.length }}>{presents.map((m) => {
+                    const reponses = d.reponses.filter((r) => r.moteur === m);
+                    const observations = d.observations.filter((r) => r.moteur === m);
+                    return (
+                      <section key={m}>
+                        <h3><NomMoteur moteur={m} /></h3>
+                        {reponses.map((r, i) => <BlocReponse key={r.id} r={r} numero={i + 1} d={d} reperees={reperees} ouvert={i === 0} />)}
+                        {reponses.length === 0 && <p class="discret">Pas de réponse à ce relevé</p>}
+                        {observations.length > 0 && <><h4>Vu dans l'application</h4>{observations.map((r, i) => <BlocReponse key={r.id} r={r} numero={i + 1} d={d} reperees={reperees} ouvert={false} {...(agence && { retirer: () => void retirer.lancer(r.id) })} />)}</>}
+                      </section>
+                    );
+                  })}</div>
                   {retirer.erreur && <Avis type="erreur">{retirer.erreur}</Avis>}
                 </section>
               </>
@@ -167,7 +171,7 @@ export function PageQuestion({ id, questionId }: { id: string; questionId: strin
               </div>
             )}
             {suivre.erreur && <Avis type="erreur">{suivre.erreur}</Avis>}
-            {fenetre === "recopier" && <Recopier id={id} question={questionId} moteur={courant} onFermer={() => setFenetre(null)} ajoute={() => void ressource.recharger()} />}
+            {fenetre === "recopier" && <Recopier id={id} question={questionId} moteur={presents[0] ?? "chatgpt"} onFermer={() => setFenetre(null)} ajoute={() => void ressource.recharger()} />}
             {fenetre === "supprimer" && (
               <Confirmer titre="Supprimer la question" action="Supprimer" onOui={() => void supprimer.lancer()} onFermer={() => setFenetre(null)} enCours={supprimer.enCours} erreur={supprimer.erreur}>
                 <p>La question et toutes ses réponses disparaissent, y compris des moyennes passées. Pour garder l'historique, choisissez plutôt "Ne plus poser".</p>

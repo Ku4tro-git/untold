@@ -2,11 +2,11 @@
 
 import type { ComponentChildren } from "preact";
 import type { GenreTrophee } from "../../commun/jeu.ts";
-import { FICHES } from "../../commun/moteurs.ts";
 import type { Trophee, VueTrophees } from "../../commun/types.ts";
 import { datePleine, typo } from "../format.ts";
 import { nommerTrophee } from "../jeu.ts";
 import { Lien } from "../routeur.tsx";
+import { NomMoteur } from "./moteur.tsx";
 import { surligner } from "./texte.tsx";
 
 const oui = (x: number, y: number, h: number, l = 4) => <rect class="oui" x={x} y={y} width={l} height={h} />;
@@ -42,7 +42,7 @@ export function LigneTrophee({ t, v, rang }: { t: Trophee; v: VueTrophees; rang?
         <h3>{nommerTrophee(t)}</h3>
         {t.preuve && <blockquote>{surligner(typo(t.preuve.extrait), { marques: v.marques })}</blockquote>}
         {t.genre === "mission" && t.sujet && <p>{typo(t.sujet)}</p>}
-        <p class="discret">{t.preuve ? `${FICHES[t.preuve.moteur].nom}, le ${date}` : `Le ${date}`}</p>
+        <p class="discret">{t.preuve ? <><NomMoteur moteur={t.preuve.moteur} />, le {date}</> : `Le ${date}`}</p>
         {t.preuve && <p class="discret"><Lien vers={`/clients/${v.client.id}/questions/${t.preuve.questionId}`}>{typo(t.preuve.question)}</Lien></p>}
       </div>
     </li>

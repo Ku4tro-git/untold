@@ -7,6 +7,7 @@ import type { ControleAcces, VueAcces } from "../../commun/types.ts";
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Selection, useAnnonce, useTitre } from "../composants/base.tsx";
 import { EnteteSite, useSession } from "../composants/cadre.tsx";
+import { avecLogos, NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { useSite } from "../filtres.tsx";
 import { compter, dateHeure, enumerer } from "../format.ts";
@@ -37,14 +38,14 @@ function Resultat({ c }: { c: ControleAcces }) {
   const moteurs = [...new Set(bloques.map((r) => FICHES[r.moteur].nom))];
   return (
     <>
-      {bloques.length > 0 && <Avis type="attention">{enumerer(bloques.map((r) => r.nom))} {bloques.length > 1 ? "sont bloqués" : "est bloqué"} : {enumerer(moteurs)} ne {moteurs.length > 1 ? "peuvent" : "peut"} pas s'appuyer sur les pages de ce site.</Avis>}
+      {bloques.length > 0 && <Avis type="attention">{enumerer(bloques.map((r) => r.nom))} {bloques.length > 1 ? "sont bloqués" : "est bloqué"} : {avecLogos(enumerer(moteurs))} ne {moteurs.length > 1 ? "peuvent" : "peut"} pas s'appuyer sur les pages de ce site.</Avis>}
       <section class="bloc">
         <h2 class="invisible">Robots</h2>
         <table class="liste robots" style={{ "--colonnes": 1 }}>
           <thead><tr><th scope="col">Robot</th><th scope="col">Ce qu'il fait</th><th scope="col">Accès au site</th></tr></thead>
           {MOTEURS.map((m) => (
             <tbody key={m}>
-              <tr class="groupe-moteur"><th scope="rowgroup" colSpan={3}>{FICHES[m].nom}</th></tr>
+              <tr class="groupe-moteur"><th scope="rowgroup" colSpan={3}><NomMoteur moteur={m} /></th></tr>
               {ROBOTS.filter((r) => r.moteur === m).map((r) => {
                 const l = c.regles.find((x) => x.robot === r.nom);
                 return (

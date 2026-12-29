@@ -29,7 +29,7 @@ const ONGLETS: ReadonlyArray<{ page: string; nom: string; aussi?: string; agence
   { page: "/missions", nom: "Missions", agence: true },
   { page: "/questions", nom: "Query fan-outs", aussi: "/verbatims" },
   { page: "/sources", nom: "Sources", aussi: "/robots" },
-  { page: "/concurrents", nom: "Concurrents" },
+  { page: "/concurrents", nom: "Concurrents", aussi: "/ecart" },
   { page: "/fiche", nom: "Fiche", agence: true },
 ];
 

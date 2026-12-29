@@ -142,7 +142,7 @@ export function Attendre<T>({ ressource, lignes, children }: { ressource: Ressou
   );
 }
 
-export function Dialogue({ titre, onFermer, children }: { titre: string; onFermer: () => void; children: ComponentChildren }) {
+export function Dialogue({ titre, onFermer, children }: { titre: ComponentChildren; onFermer: () => void; children: ComponentChildren }) {
   const boite = useRef<HTMLDialogElement>(null);
   const ouverte = useRef(0);
   const id = useId();

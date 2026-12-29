@@ -11,7 +11,7 @@ import { Attendre, Avis, Bouton, Champ, Confirmer, Dialogue, Formulaire, useAnno
 import { EnteteSite, useSession } from "../composants/cadre.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { Traits } from "../composants/traits.tsx";
-import { retenir, usePasse, useRetenu, useSite } from "../filtres.tsx";
+import { usePasse, useRetenu, useSite } from "../filtres.tsx";
 import { clore, compter, dateCourte, nombre, taux, typo } from "../format.ts";
 import { conseiller, GENRES, intituler, justifier } from "../jeu.ts";
 import { Lien } from "../routeur.tsx";
@@ -114,7 +114,7 @@ function Prendre({ p, v, fermer, recharger }: { p: Piste; v: VueMissions; fermer
       <p>{justifier(p)}</p>
       <h3>Par où commencer</h3>
       <ul class="conseils">{conseiller(p).map((c) => <li key={c}>{c}</li>)}</ul>
-      {p.question && <p><Lien class="lien" vers={`/clients/${v.client.id}/questions/${p.question.id}`} onClick={() => { retenir(`moteur:${p.question!.id}`, p.moteurs[0]); fermer(); }}>Lire les réponses</Lien></p>}
+      {p.question && <p><Lien class="lien" vers={`/clients/${v.client.id}/questions/${p.question.id}`} onClick={fermer}>Lire les réponses</Lien></p>}
       {p.genre === "site" && <div class="pages-citees"><h3>Pages citées</h3><Pages id={v.client.id} domaine={p.domaine!} filtres="periode=dernier&moteur=tous" /></div>}
       <Formulaire onEnvoi={() => void prendre.lancer()}>
         <Champ libelle="Titre" valeur={titre} onChange={setTitre} requis maxLength={140} />

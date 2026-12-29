@@ -5,6 +5,7 @@ import type { LigneJournal, Role, VueCompte, VueDepenses, VueEquipe, VueReglages
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, BoutonCopier, Case, Champ, ChampMotDePasse, Dialogue, Formulaire, Selection, useAnnonce, useTitre } from "../composants/base.tsx";
 import { parProjet, useSession } from "../composants/cadre.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { nommerSite } from "../filtres.tsx";
 import { argent, compter, dateCourte, dateHeure, dateLongue, heureSeule, nomDuMois, nombre, typo } from "../format.ts";
@@ -59,7 +60,7 @@ export function PageDepenses() {
               <h2>Par site</h2>
               {clients.length === 0 ? <p class="discret">Aucun appel en {nomDuMois(d.mois)}</p> : (
                 <table class="liste" style={{ "--colonnes": MOTEURS.length + 1 }}>
-                  <thead><tr><th scope="col">Site</th><th scope="col" class="droite grand-ecran">Appels</th><th scope="col" class="droite grand-ecran">Recherches web</th>{MOTEURS.map((m) => <th scope="col" class="droite" key={m}>{FICHES[m].nom}</th>)}<th scope="col" class="droite">Total</th></tr></thead>
+                  <thead><tr><th scope="col">Site</th><th scope="col" class="droite grand-ecran">Appels</th><th scope="col" class="droite grand-ecran">Recherches web</th>{MOTEURS.map((m) => <th scope="col" class="droite" key={m}><NomMoteur moteur={m} /></th>)}<th scope="col" class="droite">Total</th></tr></thead>
                   <tbody>{clients.map((c) => {
                     const [appels, recherches] = [c.lignes.reduce((t, l) => t + l.appels, 0), c.lignes.reduce((t, l) => t + l.recherches, 0)];
                     return (
@@ -113,7 +114,7 @@ function FicheMoteur({ moteur, r, cle, recharger }: { moteur: MoteurId; r: Regla
   const verifier = useAction(async () => setVerdict(await envoyer<Verdict>("POST", `/api/reglages/cles/${moteur}`)));
   return (
     <section class="bloc">
-      <h2>{fiche.nom}</h2>
+      <h2><NomMoteur moteur={moteur} /></h2>
       <p class="aide">{cle ? <>Clé API enregistrée sur le serveur. <Bouton variante="lien" enCours={verifier.enCours} onClick={() => void verifier.lancer()}>Vérifier la clé</Bouton></> : <>Clé API absente. <LienExterne url={fiche.console}>La créer chez {fiche.editeur}</LienExterne>, puis l'enregistrer chez Cloudflare dans le secret {fiche.secret}</>}</p>
       {verdict && (verdict.valide ? <Avis>Clé acceptée par {fiche.editeur}.</Avis> : <Avis type="erreur">{erreurMoteur(moteur, verdict.code ?? "requete")}</Avis>)}
       {verifier.erreur && <Avis type="erreur">{verifier.erreur}</Avis>}

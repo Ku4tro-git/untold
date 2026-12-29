@@ -1,17 +1,19 @@
 // Les blocs du pointage, partagés entre l'aperçu, l'onglet Concurrents et le rapport ouvert sans compte.
 
+import { Fragment, type ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import type { ComponentChildren } from "preact";
 import { FICHES, MOTEURS } from "../../commun/moteurs.ts";
 import { comparer } from "../../commun/statistiques.ts";
 import type { Compte, Ecart, MarqueGeo, Mesure, Periode, Pointage } from "../../commun/types.ts";
 import { Avis, Selection } from "../composants/base.tsx";
 import { Courbe } from "../composants/courbe.tsx";
+import { Camembert, Histogramme } from "../composants/graphiques.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { Signal, Suite, Traits, useColonne } from "../composants/traits.tsx";
-import { compter, decimal, fourchette, nombre, phraseCase, taux, typo } from "../format.ts";
-import { retenir, type Comparees } from "../filtres.tsx";
+import { compter, dateCourte, decimal, fourchette, nombre, phraseCase, taux, typo } from "../format.ts";
+import type { Comparees } from "../filtres.tsx";
 import { Lien } from "../routeur.tsx";
-import { MEME_PART, REFERENCE } from "../textes.ts";
+import { PERIODES, type Reference } from "../textes.ts";
 
 /** Marques et courbe selon ce choix. Sans concurrents GEO à montrer, ce sont toujours les marques suivies. */
 export function lire(p: Pointage, comparees: Comparees): Pick<Pointage, "evolution"> & { marques: Comptee[]; n: number; toutes: boolean } {
@@ -27,19 +29,19 @@ export function Incomplet({ p }: { p: Pointage }) {
   return <Avis type="attention">Relevé incomplet : {compter(releve.recues, "réponse reçue", "réponses reçues")} sur {releve.prevues} prévues. Les évolutions sont calculées sur les questions mesurées aux deux relevés.</Avis>;
 }
 
-export function Variation({ ecart, partielle, periode }: { ecart: Ecart | null | undefined; partielle: boolean; periode: Periode }) {
+export function Variation({ ecart, partielle, contre }: { ecart: Ecart | null | undefined; partielle: boolean; contre: Reference }) {
   const lu = ecart && comparer(ecart.apres[0], ecart.apres[1], ecart.avant[0], ecart.avant[1]);
   if (!lu) return null;
-  if (lu.points === 0 && !lu.net) return <span class="variation">{MEME_PART[periode]}{partielle ? ", à questions égales" : ""}</span>;
+  if (lu.points === 0 && !lu.net) return <span class="variation">{contre.meme}{partielle ? ", à questions égales" : ""}</span>;
   const signe = lu.points > 0 ? "+" : lu.points < 0 ? "\u2212" : "";
   const sens = !lu.net ? "" : lu.points > 0 ? "hausse" : "baisse";
-  return <span class={`variation ${sens}`}>{signe}{Math.abs(lu.points)}{"\u00A0"}{Math.abs(lu.points) < 2 ? "point" : "points"} {REFERENCE[periode]}{partielle ? ", à questions égales" : ""}{lu.net ? "" : ", trop peu pour conclure"}</span>;
+  return <span class={`variation ${sens}`}>{signe}{Math.abs(lu.points)}{"\u00A0"}{Math.abs(lu.points) < 2 ? "point" : "points"} {contre.vs}{partielle ? ", à questions égales" : ""}{lu.net ? "" : ", trop peu pour conclure"}</span>;
 }
 
 type Afficher = "toutes" | "absent" | "nomme";
 
 /** La feuille de pointage : un trait par réponse, et le total de chaque colonne et de chaque ligne. */
-export function TableauPointage({ p, lier, periode }: { p: Pointage; lier: boolean; periode: Periode }) {
+export function TableauPointage({ p, lier, contre }: { p: Pointage; lier: boolean; contre: Reference }) {
   const [afficher, setAfficher] = useState<Afficher>("toutes");
   const [tableau, place] = useColonne();
   const { total, comparaison } = p;
@@ -54,7 +56,7 @@ export function TableauPointage({ p, lier, periode }: { p: Pointage; lier: boole
     <tr class={sens}>
       <th scope="row">
         <span class="titre"><Signal sens={sens} />{titre}</span>
-        {base(total) > 0 ? <><Variation ecart={comparaison?.[sens]} partielle={comparaison?.partielle ?? false} periode={periode} /><span>Marge d'erreur : {fourchette(total[sens], base(total))}</span></> : <span>Aucun moteur n'a répondu avec une recherche web</span>}
+        {base(total) > 0 ? <><Variation ecart={comparaison?.[sens]} partielle={comparaison?.partielle ?? false} contre={contre} /><span>Marge d'erreur : {fourchette(total[sens], base(total))}</span></> : <span>Aucun moteur n'a répondu avec une recherche web</span>}
       </th>
       {moteurs.map((m) => <td key={m}>{chiffre(p.parMoteur[m]![sens], base(p.parMoteur[m]!))}</td>)}
       {plusieurs && <td class="total">{chiffre(total[sens], base(total))}</td>}
@@ -64,7 +66,7 @@ export function TableauPointage({ p, lier, periode }: { p: Pointage; lier: boole
     <section class="bloc feuille">
       <h2 class="invisible">Pointage</h2>
       <table class="pointage" ref={tableau} style={{ "--moteurs": moteurs.length }}>
-        <thead><tr><td />{moteurs.map((m) => <th key={m} scope="col">{FICHES[m].nom}</th>)}{plusieurs && <th class="total" scope="col">Total</th>}</tr></thead>
+        <thead><tr><td />{moteurs.map((m) => <th key={m} scope="col"><NomMoteur moteur={m} /></th>)}{plusieurs && <th class="total" scope="col">Total</th>}</tr></thead>
         <tbody class="totaux">
           {ligneTotal("nomme", `Nomment ${p.client.nom}`, (m) => m.n)}
           {ligneTotal("cite", "Citent son site", (m) => m.citables)}
@@ -74,7 +76,7 @@ export function TableauPointage({ p, lier, periode }: { p: Pointage; lier: boole
         ]} />{visibles.length === 0 && <p class="discret">Aucune question dans ce cas</p>}</td></tr></tbody>
         {themes.map((theme) => (
           <tbody key={theme ?? ""}>
-            {theme && <tr class="theme"><th colSpan={colonnes} scope="rowgroup">{theme}</th></tr>}
+            {(theme || themes.length > 1) && <tr class="theme"><th colSpan={colonnes} scope="rowgroup">{theme || "En cours de classement"}</th></tr>}
             {visibles.filter((q) => q.theme === theme).map((q) => {
               const cases = moteurs.flatMap((m) => q.cases[m] ?? []);
               const [k, n] = [cases.reduce((t, c) => t + c.nomme, 0), cases.reduce((t, c) => t + c.n, 0)];
@@ -134,14 +136,105 @@ export const QuiEstNomme = ({ p, children }: { p: Pointage; children?: Component
   </section>
 );
 
+/** La marque du client face aux autres, relevé par relevé. */
 export function Evolution({ p, comparees = "suivies" }: { p: Pointage; comparees?: Comparees }) {
   const { marques, evolution, toutes } = lire(p, comparees);
   const grises = toutes && marques.some((m) => m.suivie === false && m.n > 0);
   return (
     <section class="bloc">
-      <h2>Relevé par relevé{evolution.length > 1 && <span class="discret">les {evolution.length} derniers, toutes périodes</span>}</h2>
+      <h2>Indice de visibilité{evolution.length > 1 && <span class="discret">{evolution.length} relevés</span>}</h2>
+      <p class="aide">Sur 100 réponses, combien nomment la marque</p>
       {evolution.length < 2 ? <p class="discret">La courbe commence au deuxième relevé</p>
         : <Courbe evolution={evolution} marques={marques} note={`Bande verte : marge d'erreur de ${p.client.nom}${grises ? ". Tirets : marques hors de la fiche." : ""}`} />}
+    </section>
+  );
+}
+
+/** L'historique en courbe, le dernier relevé en camembert. Toujours entre les marques de la fiche, comme la part de voix du bilan. */
+export function PartsDeVoix({ p }: { p: Pointage }) {
+  if (p.marques.length < 2) return null;
+  const parlants = p.evolution.filter((e) => p.marques.some((m) => e.marques[m.id]));
+  // Un seul relevé choisi : le camembert le montre. Sinon, celui qui finit la courbe.
+  const vu = p.evolution.find((e) => e.releveId === p.releve?.id) ?? p.evolution.at(-1);
+  if (!vu) return null;
+  return (
+    <section class="bloc">
+      <h2>Parts de voix</h2>
+      <p class="aide">Sur 100 mentions d'une marque de la fiche, combien reviennent à chacune</p>
+      <div class="voix-tracees">
+        <div>
+          <h3>Historique</h3>
+          {parlants.length < 2 ? <p class="discret">La courbe commence au deuxième relevé qui nomme une marque de la fiche</p>
+            : <Courbe mesure="voix" evolution={p.evolution} marques={p.marques} note={parlants.length < p.evolution.length ? "Un relevé qui ne nomme aucune marque de la fiche n'est pas tracé" : "Entre les marques de la fiche"} />}
+        </div>
+        <div>
+          <h3>Relevé du {dateCourte(vu.date)}</h3>
+          <Camembert marques={p.marques.map((m) => ({ ...m, n: vu.marques[m.id] ?? 0 }))} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Le nom court de ce qui est affiché : la date d'un relevé, ou la durée. */
+export function nommerPeriode(p: Pointage, periode: Periode): string {
+  if (p.releve) return dateCourte(p.releve.cree);
+  const duree = PERIODES.find(([v]) => v === periode)?.[1];
+  const [premier, dernier] = [p.evolution[0], p.evolution.at(-1)];
+  return duree ?? (premier && dernier ? `${dateCourte(premier.date)} au ${dateCourte(dernier.date)}` : "Relevés choisis");
+}
+
+/** Les relevés choisis des deux côtés, marque par marque. */
+export function FaceAFace({ p, periode }: { p: Pointage; periode: string }) {
+  const { enFace: avant, total } = p;
+  if (!avant) return null;
+  const mentions = [Object.values(avant.marques).reduce((t, n) => t + n, 0), p.marques.reduce((t, m) => t + m.n, 0)] as const;
+  const marques = p.marques.filter((m) => m.estClient || m.n > 0 || avant.marques[m.id]);
+  const ecart = (k: number, n: number, k0: number, n0: number): ComponentChildren => {
+    const lu = comparer(k, n, k0, n0);
+    if (!lu) return <span class="discret">n. d.</span>;
+    if (lu.points === 0) return <span class="discret">Stable</span>;
+    return <span class={lu.net ? `variation ${lu.points > 0 ? "hausse" : "baisse"}` : "discret"}>{lu.points > 0 ? "+" : "\u2212"}{Math.abs(lu.points)}{"\u00A0"}pt{Math.abs(lu.points) > 1 ? "s" : ""}</span>;
+  };
+  const avantNomme = `${dateCourte(avant.du)}${dateCourte(avant.du) === dateCourte(avant.au) ? "" : ` au ${dateCourte(avant.au)}`}`;
+  return (
+    <section class="bloc">
+      <h2>Comparaison choisie</h2>
+      {avant.n === 0 ? <p class="discret">Aucune réponse dans les relevés comparés</p> : (
+        <>
+          <div class="defile" tabIndex={0} role="region" aria-label="Comparaison des deux périodes, marque par marque"><table class="matrice large en-regard">
+            <thead>
+              <tr><td /><th scope="colgroup" colSpan={3}>Présence</th><th scope="colgroup" colSpan={3}>Part de voix</th></tr>
+              <tr><th scope="col">Marque</th>{[0, 1].map((i) => <Fragment key={i}><th scope="col" class="droite">{avantNomme}</th><th scope="col" class="droite">{periode}</th><th scope="col" class="droite">Écart</th></Fragment>)}</tr>
+            </thead>
+            <tbody>{marques.map((m) => {
+              const k0 = avant.marques[m.id] ?? 0;
+              return (
+                <tr key={m.id} class={m.estClient ? "cliente" : undefined}>
+                  <th scope="row">{m.nom}</th>
+                  <td class="droite">{taux(k0, avant.n)}</td><td class="droite haute">{taux(m.n, total.n)}</td><td class="droite">{ecart(m.n, total.n, k0, avant.n)}</td>
+                  <td class="droite">{taux(k0, mentions[0])}</td><td class="droite haute">{taux(m.n, mentions[1])}</td><td class="droite">{ecart(m.n, mentions[1], k0, mentions[0])}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table></div>
+          <p class="discret note">{compter(avant.n, "réponse")} d'un côté, {nombre(total.n)} de l'autre. En gris, un écart qui peut tenir au hasard.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Présence par catégorie, en un histogramme. Toucher une catégorie filtre toute la page. */
+export function ParCategorie({ p, filtrer }: { p: Pointage; filtrer?: (theme: string) => void }) {
+  const lignes = p.categories.filter((c) => c.n > 0);
+  if (lignes.length === 0) return null;
+  const suivis = p.marques.length > 1;
+  return (
+    <section class="bloc">
+      <h2>Présence par catégorie de questions</h2>
+      <Histogramme lignes={lignes} client={p.client.nom} concurrents={suivis} {...(filtrer && { choisir: filtrer })} />
+      <p class="discret note">{suivis ? "Une réponse peut nommer la marque et un concurrent : les barres d'une catégorie ne s'additionnent pas" : "Ajoutez des concurrents dans la fiche pour les voir ici"}</p>
     </section>
   );
 }
@@ -159,14 +252,14 @@ export function Mouvements({ p, lier }: { p: Pointage; lier: boolean }) {
   return (
     <section class="bloc">
       <h2>Ce qui a changé</h2>
-      {!p.comparaison ? <p class="discret">{p.releves.length < 2 ? "La comparaison commence au deuxième relevé" : "Aucun relevé sur la période d'avant, rien à comparer"}</p> : p.mouvements.length === 0 ? <p class="discret">Aucun changement au-delà du hasard, question par question</p> : (
+      {!p.comparaison ? <p class="discret">{p.releves.length < 2 ? "La comparaison commence au deuxième relevé" : "Aucun relevé sur la période d'avant, rien à comparer"}</p> : p.mouvements.length === 0 ? <p class="discret">{p.questions.some((q) => Object.values(q.cases).some((c) => c.n >= 3)) ? "Aucun changement au-delà du hasard, question par question" : "Avec moins de trois réponses par question et par moteur, un changement ne se distingue pas du hasard. Les courbes comparent l'ensemble des réponses."}</p> : (
         <table class="mouvements">
           <thead><tr><th scope="col">Moteur</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Question</th></tr></thead>
           <tbody>{visibles.map((m) => (
             <tr key={`${m.questionId}${m.moteur}`}>
-              <th scope="row">{FICHES[m.moteur].nom}</th>
+              <th scope="row"><NomMoteur moteur={m.moteur} /></th>
               <td><Cote c={m.avant} libelle="Avant" /></td><td><Cote c={m.apres} libelle="Après" /></td>
-              <td class="question">{lier ? <Lien vers={`/clients/${p.client.id}/questions/${m.questionId}`} onClick={() => retenir(`moteur:${m.questionId}`, m.moteur)}>{texte(m.questionId)}</Lien> : texte(m.questionId)}</td>
+              <td class="question">{lier ? <Lien vers={`/clients/${p.client.id}/questions/${m.questionId}`}>{texte(m.questionId)}</Lien> : texte(m.questionId)}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -205,7 +298,7 @@ export function EcartApplication({ p }: { p: Pointage }) {
       <table class="comparees">
         <thead><tr><th scope="col">Moteur</th><th scope="col" class="droite">Nommé, API</th><th scope="col" class="droite">Nommé, application</th></tr></thead>
         <tbody>{p.application.map((l) => (
-          <tr key={l.moteur}><th scope="row">{FICHES[l.moteur].nom}</th>
+          <tr key={l.moteur}><th scope="row"><NomMoteur moteur={l.moteur} /></th>
             <td class="droite">{taux(l.api.nomme, l.api.n)} <span class="discret">sur {l.api.n}</span></td>
             <td class="droite">{taux(l.application.nomme, l.application.n)} <span class="discret">sur {l.application.n}</span></td></tr>
         ))}</tbody>

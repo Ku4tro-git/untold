@@ -5,6 +5,7 @@ import { FICHES, MOTEURS } from "../../commun/moteurs.ts";
 import { positionDe, type Position } from "../../commun/jeu.ts";
 import type { CaseTerrain, Couleur, VueTerrain } from "../../commun/types.ts";
 import { compter, typo } from "../format.ts";
+import { NomMoteur } from "./moteur.tsx";
 import { Traits } from "./traits.tsx";
 
 export const POSITIONS: Record<Position, string> = {
@@ -70,12 +71,12 @@ export function Plateau({ v, theme, face, devoile, attend, choisir }: { v: VueTe
   const moteurs = MOTEURS.filter((m) => v.cases.some((c) => c.moteur === m));
   return (
     <div class={`plateau ${attend ? "attend" : ""} ${v.cases.some((c) => c.traits.length > 5) ? "serre" : ""}`} style={{ "--moteurs": moteurs.length }}>
-      <div class="tete" aria-hidden="true">{moteurs.map((m) => <span key={m}>{FICHES[m].nom}</span>)}</div>
+      <div class="tete" aria-hidden="true">{moteurs.map((m) => <span key={m}><NomMoteur moteur={m} /></span>)}</div>
       {themes.map((nom) => {
         const siennes = questions.filter((q) => (q.theme ?? "") === nom);
         return (
           <section key={nom}>
-            {(themes.length > 1 || nom) && <h3>{nom || "Sans thème"}</h3>}
+            {(themes.length > 1 || nom) && <h3>{nom || "En cours de classement"}</h3>}
             <ul>{siennes.map((q) => (
               <li key={q.id}>
                 <p>{typo(q.texte)}</p>
