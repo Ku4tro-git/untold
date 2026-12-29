@@ -98,6 +98,8 @@ aside .part { flex: none; color: var(--texte-3); font-weight: 400; } aside .choi
 .bloc { margin-top: 56px; }
 .bloc > h2 { margin-bottom: 12px; }
 .bloc > h2 + .aide { margin: -8px 0 16px; }
+/* Un graphique vit dans sa carte : même fond, même marge, même titre partout. */
+.carte { --fond-de-barre: color-mix(in srgb, var(--neutre) 20%, var(--carte)); margin-top: 40px; padding: 20px 16px; border: 1px solid var(--filet); border-radius: 12px; background: var(--carte); } .carte + .carte { margin-top: 16px; } .carte > h2, .carte > .sous-entete h2 { font-size: 18px; line-height: 24px; } .carte > h2 { margin-bottom: 16px; } .carte > h2 + .aide { margin: -12px 0 16px; }
 .bloc h2.espace { margin: 40px 0 8px; }
 .duo { display: grid; gap: 0 64px; } .duo > * { min-width: 0; } .duo > div > .bloc:first-child { margin-top: 56px; }
 .fiche > .bloc:first-child, .contenu > .bloc:first-child:not(.feuille) { margin-top: 0; }
@@ -256,21 +258,28 @@ th, td { padding: 0; } th { font-weight: 400; } thead th { color: var(--texte-3)
 .liste.sources-liste tr, .liste.ecarts tr { align-items: start; } .liste.robots thead, .grand-ecran-ligne { display: none; }
 .origine, .genre { display: block; } .sous { display: block; } .par-moteur { display: block; } .bloque { color: var(--baisse); } .groupe-moteur th { padding: 24px 0 8px !important; font-weight: 500; grid-column: 1 / -1; }
 
-/* Part de chaque genre de site : une seule teinte neutre, le bleu pour le site du client */
-.parts li { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px 24px; align-items: center; padding: 8px 0; } .parts .lien { text-decoration: none; } .parts .lien:hover { text-decoration: underline; } .parts [aria-pressed="true"] { font-weight: 500; text-decoration: underline; } .parts strong { text-align: right; } .parts .piste { grid-column: 1 / -1; grid-row: 2; height: 8px; background: none; } .parts .piste .faite { background: var(--neutre); } .parts .du-client .piste .faite { background: var(--cite); } .parts .discret { grid-column: 1 / -1; }
+/* Un classement en barres : la barre passe derrière le texte, à l'échelle de la plus longue. Une seule teinte neutre, le bleu pour le site du client */
+.parts { margin: 0 -8px; } .parts li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; padding: 8px; } .parts li + li { margin-top: 4px; } .parts .lien { text-decoration: none; text-align: left; padding: 0; } .parts .lien:hover { text-decoration: underline; } .parts [aria-pressed="true"] { font-weight: 500; text-decoration: underline; } .parts strong { text-align: right; } .parts .discret { grid-column: 1 / -1; color: var(--texte-2); }
+.parts li, .themes li { isolation: isolate; } .fond { position: absolute; inset: 0; z-index: -1; } .fond > span { display: block; height: 100%; border-radius: 8px; background: var(--fond-de-barre); } .parts .du-client .fond > span { background: var(--surligne-site); } .themes .fond > span { background: color-mix(in srgb, var(--ton) 20%, transparent); }
 
 /* Le ton des réponses : trois couleurs d'état et un gris, toujours dans le même ordre, avec les nombres écrits à côté */
 .positif { --ton: var(--hausse); } .neutre { --ton: var(--neutre); } .reserve { --ton: var(--alerte); } .negatif { --ton: var(--baisse); }
 .resume-tons { font-size: 17px; line-height: 24px; text-wrap: pretty; } .resume-tons strong { font-size: 26px; line-height: 32px; } .bloc .legende { margin: 12px 0; }
 .pastille-ton { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--ton); } .ton-de-phrase .pastille-ton { margin-right: 8px; }
-.tons li { display: grid; gap: 4px 24px; align-items: center; padding: 8px 0; } .tons li > strong { font-weight: 500; } .barre-tons { display: flex; gap: 2px; height: 12px; min-width: 0; } .barre-tons > span { flex: 0 0 2px; background: var(--ton); }
-.deux-themes { row-gap: 24px; } .deux-themes h3 { display: flex; gap: 8px; margin-bottom: 8px; } .parts.themes li { grid-template-columns: minmax(0, 1fr) 48px; } .parts.themes .piste { grid-column: 1 / -1; grid-row: 2; } .parts.themes .discret { grid-column: 1 / -1; grid-row: 3; }
+.tons { margin-top: 20px; } .tons li { display: grid; gap: 8px 24px; align-items: center; padding: 8px 0; } .barre-tons { display: flex; gap: 3px; height: 8px; min-width: 0; } .barre-tons > span { flex: 0 0 4px; border-radius: 3px; background: var(--ton); }
+.resume-tons { margin-bottom: 16px; }
+/* Une répartition qui fait cent, en blocs. Les paliers vont du clair au foncé, dans l'ordre du parcours d'achat. */
+.blocs { display: flex; gap: 3px; } .blocs > span { flex: 0 1 0; min-width: 8px; height: 40px; padding: 0; border-radius: 8px; background: var(--bloc); color: var(--texte); font-size: 14px; line-height: 40px; font-weight: 500; text-align: center; white-space: nowrap; overflow: hidden; }
+.palier-1 { --bloc: color-mix(in srgb, var(--neutre) 22%, var(--carte)); } .palier-2 { --bloc: color-mix(in srgb, var(--neutre) 42%, var(--carte)); } .palier-3 { --bloc: color-mix(in srgb, var(--neutre) 64%, var(--carte)); } .blocs > :is(.positif, .neutre, .reserve, .negatif) { --bloc: color-mix(in srgb, var(--ton) 26%, var(--carte)); }
+.legende strong { color: var(--texte); }
+.deux-themes { row-gap: 24px; } .deux-themes h3 { display: flex; gap: 8px; margin-bottom: 8px; }
 .desaccords li { display: grid; gap: 16px 48px; padding: 20px 0; border-bottom: 1px solid var(--filet); } .desaccords h3 { color: var(--texte-3); font-size: 14px; line-height: 20px; font-weight: 400; } .desaccords blockquote { margin: 4px 0 8px; } .desaccords li > div { min-width: 0; overflow-wrap: anywhere; } .desaccords ~ .lien, .bloc .aide ~ .ecartes, .ecartes ~ .lien { margin-top: 16px; } .desaccords li > .lien { justify-self: start; padding: 4px 0; font-size: 14px; }
-/* Trois répartitions côte à côte : la barre passe sous le nom, faute de largeur */
-.profils { display: grid; gap: 24px 48px; } .profils > div { min-width: 0; } .profils .lien:disabled { color: var(--texte-3); opacity: 1; text-decoration: none; }
+/* Trois répartitions côte à côte. Sous chaque part, la place qu'y tient la marque, en vert. */
+.profils { display: grid; gap: 32px; } .profils > div { min-width: 0; } .profils h3 { margin-bottom: 8px; } .profils .lien:disabled { color: var(--texte-3); opacity: 1; text-decoration: none; }
+.profil { margin-top: 8px; } .profil li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 0; } .profil .lien { justify-self: start; padding: 0; text-align: left; text-decoration: none; } .profil .lien:not(:disabled):hover { text-decoration: underline; } .profil [aria-pressed="true"] { font-weight: 500; text-decoration: underline; } .nommee { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(40px, 96px) auto; justify-content: start; gap: 12px; align-items: center; } .nommee .rail { height: 6px; border-radius: 3px; } .nommee .rail > span { display: block; height: 100%; border-radius: 3px; background: var(--client); }
 /* La jauge des places : une case par marque suivie, celle du client en vert */
-.place { display: grid; gap: 16px 48px; align-items: center; } .place p + p { margin-top: 8px; } .place > div { max-width: 60ch; }
-.jauge { display: block; } .jauge path { fill: none; stroke: var(--adverse); stroke-width: 12; } .jauge .ici { stroke: var(--client); } .jauge text { text-anchor: middle; fill: var(--texte-2); font-size: 14px; } .jauge .grand { fill: var(--texte); font-size: 36px; font-weight: 500; }
+.place { display: grid; justify-items: center; gap: 16px 48px; align-items: center; } .place p + p { margin-top: 8px; } .place > div { max-width: 60ch; }
+.jauge { display: block; max-width: 100%; } .jauge .case { fill: var(--adverse); stroke: var(--adverse); stroke-width: 6; stroke-linejoin: round; } .jauge .case.ici { fill: var(--client); stroke: var(--client); } .aiguille { fill: none; stroke: var(--texte); stroke-width: 6; stroke-linecap: round; paint-order: stroke; } .jauge text { text-anchor: middle; fill: var(--texte-2); font-size: 14px; } .jauge .borne { fill: var(--texte-3); font-size: 13px; } .jauge .grand { fill: var(--texte); font-size: 44px; font-weight: 500; }
 
 /* Une marque ou un thème par ligne, un moteur par colonne. La valeur la plus haute se lit à sa graisse. */
 .matrice th:first-child { overflow-wrap: anywhere; } .matrice th, .matrice td { padding: 8px 0 8px 12px; border-bottom: 1px solid var(--filet); } .matrice th:first-child { padding-left: 0; } .matrice thead th { padding-top: 0; vertical-align: bottom; } .matrice td { color: var(--texte-2); white-space: nowrap; } .matrice .haute { color: var(--texte); font-weight: 500; } .matrice .nulle { color: var(--texte-3); font-weight: 400; } .matrice .cliente > th, .matrice th[scope="row"] .lien { text-decoration: none; } .matrice .cliente > th { font-weight: 500; } .matrice .cliente > *, .matrice td.cliente { background: var(--marge); } .matrice .cliente > th { box-shadow: -8px 0 0 var(--marge); } .matrice .cliente > td:last-child, .matrice td.cliente { box-shadow: 8px 0 0 var(--marge); } .matrice th[scope="row"] .lien:hover { text-decoration: underline; }
@@ -343,8 +352,8 @@ th, td { padding: 0; } th { font-weight: 400; } thead th { color: var(--texte-3)
 @keyframes partir { to { transform: rotateX(-90deg); visibility: hidden; } } @keyframes arriver { from { transform: rotateX(90deg); } }
 .regles { margin-top: 20px; } .regles > summary { color: var(--texte-2); font-size: 14px; line-height: 20px; padding: 8px 0; } .regles dl { max-width: 72ch; margin: 4px 0 16px; } .regles dl > div { padding: 8px 0; } .regles dt { font-weight: 500; } .regles dd { color: var(--texte-2); }
 
-.colonnes { display: flex; gap: 4px; max-width: calc(var(--n) * 72px); } .colonnes li { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: end; } .colonnes li > .discret { font-size: 13px; white-space: nowrap; } .colonnes li:last-child > :is(.discret, strong) { justify-self: end; }
-.colonne-pleine { display: flex; flex-direction: column-reverse; width: 100%; background: var(--haut); } .colonne-pleine .acquise { background: var(--tenue); } .colonne-pleine .attendue { background: var(--surligne); }
+.colonnes { display: flex; gap: 4px; max-width: calc(var(--n) * 112px); } .colonnes li { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: end; } .colonnes li > .discret { font-size: 13px; white-space: nowrap; } .colonnes li:last-child > :is(.discret, strong) { justify-self: end; }
+.colonne-pleine { display: flex; flex-direction: column-reverse; gap: 2px; width: 100%; border-radius: 6px; background: var(--haut); overflow: hidden; } .colonne-pleine .acquise { background: var(--tenue); } .colonne-pleine .attendue { background: var(--surligne); }
 /* Le premier et le dernier relevé sont écrits. Les autres se lisent au survol, sans se chevaucher. */
 .colonnes li:not(:last-child, :first-child) > :is(.discret, strong), .colonnes:hover li:not(:hover) > :is(.discret, strong) { opacity: 0; } .colonnes li:hover > :is(.discret, strong) { opacity: 1 !important; }
 
@@ -384,7 +393,7 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 
 /* Dépenses */
 .regle { margin-top: 0 !important; } .regle > p:first-child { max-width: 40ch; } .regle strong { display: block; font-size: 40px; line-height: 48px; }
-.piste { position: relative; display: block; height: 12px; background: var(--haut); } .piste > .faite { display: block; height: 100%; background: var(--texte); } .regle .piste { margin: 20px 0 12px; }
+.piste { position: relative; display: block; height: 12px; border-radius: 6px; background: var(--haut); } .piste > .faite { display: block; height: 100%; border-radius: 6px; background: var(--texte); } .regle .piste { margin: 20px 0 12px; }
 .repere { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--texte-2); } .repere.plafond { background: var(--baisse); } .prevu { color: var(--texte-2); font-size: 14px; line-height: 20px; max-width: 22em; }
 .mois li { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 4px 24px; align-items: center; padding: 8px 0; } .mois .piste { grid-column: 1 / -1; grid-row: 2; height: 8px; } .mois .piste { background: none; } .mois .faite { background: var(--neutre); } .mois .lien { text-decoration: none; padding: 4px 0; } .mois .lien:hover { text-decoration: underline; } .mois [aria-pressed="true"] { font-weight: 500; } .mois [aria-pressed="true"] + .piste .faite { background: var(--texte); }
 
@@ -393,31 +402,35 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 
 /* Courbe : les cinq teintes des concurrents ne servent qu'ici, où des lignes se croisent */
 .cliente { --couleur: var(--client); } .teinte-1 { --couleur: var(--teinte-1); } .teinte-2 { --couleur: var(--teinte-2); } .teinte-3 { --couleur: var(--teinte-3); } .teinte-4 { --couleur: var(--teinte-4); } .teinte-5 { --couleur: var(--teinte-5); }
-.courbe { position: relative; } .courbe > svg { display: block; touch-action: pan-y; overflow: visible; }
-.courbe .grille { stroke: var(--filet); } .courbe .axe { fill: var(--texte-3); font-size: 13px; } .courbe .marge { fill: var(--marge); }
-.ligne { fill: none; stroke: var(--couleur, var(--neutre)); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; } .ligne.cliente { stroke-width: 3.5; }
-.courbe .nom { fill: var(--texte-2); font-size: 14px; } .courbe .nom.cliente { fill: var(--texte); font-weight: 500; }
-.action-posee line { stroke: var(--texte-3); stroke-dasharray: 2 4; } .action-posee text { fill: var(--texte-2); font-size: 13px; }
-.actions-posees { margin-top: 16px; } .actions-posees h3 { margin-bottom: 4px; font-size: 14px; line-height: 20px; } .actions-posees li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 0 8px; padding: 4px 0; font-size: 14px; line-height: 20px; } .actions-posees li > span:first-child { color: var(--texte-3); } .actions-posees > .lien { padding: 4px 0; font-size: 14px; }
-.renvoi-ligne { fill: none; stroke: var(--neutre); stroke-width: 1; } .viseur { stroke: var(--neutre); }
-.point { fill: var(--couleur, var(--neutre)); stroke: var(--page); stroke-width: 2; }
+.courbe { position: relative; } .dessin { min-width: 0; } .dessin > svg { display: block; touch-action: pan-y; overflow: visible; } .dessin-et-noms { display: grid; gap: 12px; } .dessin-et-noms.a-cote { grid-template-columns: minmax(0, 1fr) 256px; gap: 32px; align-items: center; }
+.estompee { opacity: 0.16; } .ligne, .marge, .point, .part-voix, .camembert li { transition: opacity 140ms var(--courbe); }
+.noms { min-width: 0; } .noms > .discret { padding: 0 8px 4px; margin: 0 -8px; } .noms ul { margin: 0 -8px; } .noms button { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 36px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--texte-2); font-size: 14px; line-height: 20px; text-align: left; } .noms button:hover, .noms [aria-pressed="true"] { background: var(--haut); } .noms button.cliente { color: var(--texte); font-weight: 500; } .noms strong { color: var(--texte); font-size: 15px; } .noms button svg { display: block; }
+.courbe .grille { stroke: var(--filet); stroke-dasharray: 3 4; } .courbe .socle { stroke-dasharray: none; } .courbe .axe { fill: var(--texte-3); font-size: 13px; } .courbe .marge { fill: var(--marge); }
+.ligne { fill: none; stroke: var(--couleur, var(--neutre)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .ligne.cliente { stroke-width: 3.5; }
+.action-posee line { stroke: var(--neutre); stroke-dasharray: 2 4; } .action-posee rect { fill: var(--texte); } .action-posee text { fill: var(--page); font-size: 12px; font-weight: 500; }
+.actions-posees { margin-top: 16px; } .actions-posees h3 { margin-bottom: 4px; font-size: 14px; line-height: 20px; } .actions-posees li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 0 12px; padding: 4px 0; font-size: 14px; line-height: 20px; } .actions-posees li > span:first-child { width: 20px; height: 20px; border-radius: 10px; background: var(--texte); color: var(--page); font-size: 12px; font-weight: 500; text-align: center; } .actions-posees > .lien { padding: 4px 0; font-size: 14px; }
+.viseur { stroke: var(--neutre); }
+.point { fill: var(--couleur, var(--neutre)); stroke: var(--carte); stroke-width: 2; }
 .cles { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; font-size: 14px; line-height: 20px; color: var(--texte-2); } .cles li { display: flex; align-items: center; gap: 8px; }
-.bulle { position: absolute; top: 12px; padding: 12px; border-radius: 6px; background: var(--carte); box-shadow: var(--ombre); font-size: 14px; line-height: 20px; pointer-events: none; } .bulle ul { margin: 4px 0; } .bulle li { display: flex; align-items: center; gap: 8px; } .bulle li svg { flex: none; } .bulle li strong { flex: none; min-width: 36px; } .bulle li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* L'historique, puis le dernier relevé : une part par marque, séparées par le fond de la page */
 .voix-tracees { display: grid; gap: 32px 64px; margin-top: 24px; } .voix-tracees > div { min-width: 0; } .voix-tracees h3 { margin-bottom: 12px; }
-.camembert { display: grid; gap: 16px; } .camembert svg { display: block; } .part-voix { fill: var(--couleur, var(--neutre)); stroke: var(--page); stroke-width: 2; stroke-linejoin: round; }
-.camembert li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding: 4px 0; max-width: 320px; } .camembert li > span { overflow-wrap: anywhere; }
-.pastille { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--couleur, var(--neutre)); }
+.camembert { display: grid; gap: 20px 32px; align-items: center; } .anneau { position: relative; width: 208px; justify-self: center; } .anneau svg { display: block; } .part-voix { fill: var(--couleur, var(--neutre)); stroke: var(--couleur, var(--neutre)); stroke-width: 6; stroke-linejoin: round; } .part-voix.entiere { fill: none; stroke-width: 30; }
+.anneau p { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 0 44px; text-align: center; pointer-events: none; } .anneau strong { font-size: 32px; line-height: 36px; } .anneau span { color: var(--texte-2); font-size: 13px; line-height: 16px; overflow-wrap: anywhere; }
+.camembert li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 28px; gap: 0 12px; align-items: baseline; padding: 6px 0; font-size: 14px; line-height: 20px; } .camembert li > .discret { text-align: right; font-size: 13px; } .camembert li > span { overflow-wrap: anywhere; } .camembert ul + .discret { margin-top: 4px; }
+.pastille { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--bloc, var(--couleur, var(--neutre))); }
 
 /* Performance : quatre chiffres, puis une colonne par jour ou par semaine */
 .quatre-mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 24px 32px; margin-top: 24px; } .quatre-mesures > div { display: grid; gap: 4px; align-content: start; } .quatre-mesures dt { color: var(--texte-2); } .quatre-mesures dd { font-size: 32px; line-height: 40px; font-weight: 500; } .quatre-mesures dd.discret { font-size: 14px; line-height: 20px; font-weight: 400; }
-.chronologie .lecture { min-height: 24px; } .barres-dates { display: flex; gap: 2px; height: 160px; margin-top: 8px; border-bottom: 1px solid var(--neutre); touch-action: pan-y; } .barres-dates > span { flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; } .barres-dates i { display: block; width: 100%; max-width: 40px; border-radius: 4px 4px 0 0; background: var(--neutre); } .barres-dates .visee i { background: var(--texte); } .bornes { display: flex; justify-content: space-between; margin-top: 4px; }
+.chronologie .cadran + .bornes { margin-top: 8px; } .chronologie .lecture { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-height: 32px; } .chronologie .lecture strong { font-size: 24px; line-height: 32px; } .cadran { position: relative; margin: 16px 0 0 40px; height: 176px; } .graduation { position: absolute; left: 0; right: 0; border-bottom: 1px dashed var(--filet); } .graduation:last-of-type { border-bottom-style: solid; } .graduation i { position: absolute; right: 100%; bottom: -10px; padding-right: 12px; color: var(--texte-3); font-size: 13px; line-height: 20px; font-style: normal; }
+.barres-dates { position: relative; display: flex; gap: 3px; height: 100%; touch-action: pan-y; } .barres-dates > span { flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; } .barres-dates i { display: block; width: 100%; max-width: 32px; border-radius: 4px 4px 1px 1px; background: var(--neutre); transition: opacity 140ms var(--courbe); } .barres-dates:has(.visee) > :not(.visee) i { opacity: 0.4; } .barres-dates .visee i { background: var(--texte); } .bornes { display: flex; justify-content: space-between; margin: 8px 0 0 40px; }
 .assistants { margin-top: 24px; } .etapes-google { display: grid; gap: 12px; margin: 16px 0; padding-left: 24px; list-style: decimal; max-width: 72ch; } .adresse-retour { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; } .adresse-retour code { overflow-wrap: anywhere; } .non-dits { display: grid; gap: 12px; max-width: 72ch; color: var(--texte-2); }
 
-/* Trois barres par catégorie. Des tirets pour une place que personne ne tient, comme sur le terrain. */
-.histogramme { margin-top: 20px; } .groupes { display: flex; gap: 32px; width: max-content; min-width: 100%; padding-bottom: 8px; } .groupes > li { flex: 0 0 128px; display: grid; gap: 4px; align-content: end; justify-items: start; } .groupes > li > :is(.lien, span) { overflow-wrap: anywhere; }
-.barres { display: grid; grid-template-columns: repeat(auto-fit, 40px); gap: 4px; align-items: end; width: 100%; height: 188px; margin-bottom: 4px; border-bottom: 1px solid var(--neutre); } .valeur { display: block; margin-bottom: 4px; color: var(--texte-2); font-size: 13px; line-height: 16px; text-align: center; white-space: nowrap; }
-.barre { display: block; border-radius: 4px 4px 0 0; } .client { --couleur: var(--client); } .concurrents { --couleur: var(--neutre); } .barre:is(.client, .concurrents) { background: var(--couleur); } .barre.sansSource { border: 1px dashed var(--neutre); border-bottom: 0; } .pastille.sansSource { background: none; border: 1px dashed var(--neutre); }
+/* Trois barres par catégorie, chacune dans son rail de 0 à 100. Plus de trois catégories sur un écran étroit : les barres se couchent. */
+.histogramme { margin-top: 16px; container-type: inline-size; } .histogramme .cles { margin-bottom: 20px; } .groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 28px 24px; } .groupes > li { min-width: 0; } .groupes p { display: grid; justify-items: start; margin-top: 8px; } .groupes p > * { overflow-wrap: anywhere; } .groupes .lien { padding: 0; text-align: left; }
+.barres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 72px); gap: 4px; } .valeur { display: block; margin-bottom: 4px; color: var(--texte); font-size: 13px; line-height: 16px; text-align: center; white-space: nowrap; } .rail { display: flex; align-items: flex-end; background: var(--haut); overflow: hidden; } .barres .rail { height: 152px; border-radius: 8px; }
+.barre { display: block; width: 100%; height: var(--part); border-radius: 8px; background: var(--couleur); } .client { --couleur: var(--client); } .concurrents { --couleur: var(--neutre); } .sansSource { --hachures: repeating-linear-gradient(135deg, var(--neutre) 0 2px, transparent 2px 6px); } .barre.sansSource, .pastille.sansSource { background: var(--hachures); box-shadow: inset 0 0 0 1px var(--neutre); }
+.barre[style*="--part: 0%"], .barre[style*="--part:0%"] { display: none; }
+@container (max-width: 640px) { .groupes { gap: 24px 12px; } .nombreux { grid-template-columns: minmax(0, 1fr); } .nombreux > li { display: flex; flex-direction: column-reverse; gap: 8px; } .nombreux p { display: flex; justify-content: space-between; gap: 12px; margin: 0; } .nombreux .barres { grid-auto-flow: row; grid-auto-columns: auto; } .nombreux .barres > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: center; } .nombreux .valeur { order: 1; margin: 0; text-align: right; } .nombreux .barres .rail { height: 12px; border-radius: 4px; } .nombreux .barre { width: var(--part); height: 100%; border-radius: 4px; } }
 
 .en-regard thead tr:first-child > * { border: 0; padding-bottom: 0; } .en-regard thead tr:first-child th { text-align: center; } .en-regard tbody :is(th, td):nth-child(5), .en-regard thead tr:last-child th:nth-child(5) { padding-left: 48px; }
 
@@ -498,7 +511,8 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
   .bilan tr:not(.nomme, .cite) > * { padding-block: 12px; } .bilan th > span:not(.titre) { font-size: 14px; line-height: 20px; }
   .questions thead td { width: auto !important; } .questions thead th:not(.chiffre, .total) { width: 104px; } .questions .chiffre { display: table-cell; } .questions thead .chiffre { width: 88px; } .questions thead .total { width: 80px !important; } .questions .depliee { display: table-row; } .questions .depliee td { display: table-cell; padding: 8px 0 32px; } .questions .ouverte tr:first-child > * { border-bottom: 0; }
   .tons li { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr); } .desaccords li { grid-template-columns: repeat(2, minmax(0, 1fr)); } .reperes-action { grid-template-columns: repeat(4, auto); }
-  .parts li { grid-template-columns: 224px minmax(0, 1fr) 56px 184px; padding: 4px 0; } .parts .piste, .parts .discret { grid-column: auto; grid-row: auto; }
+  .parts li { grid-template-columns: minmax(0, 1fr) auto 56px; } .parts .discret { grid-column: 2; grid-row: 1; } .parts strong { grid-column: 3; grid-row: 1; } .themes li { grid-template-columns: minmax(0, 1fr) 56px; } .themes strong { grid-column: 2; } .themes .discret { grid-column: 1 / -1; grid-row: 2; }
+  .carte { padding: 24px; } .place { grid-template-columns: 240px minmax(0, 1fr); } .camembert { grid-template-columns: 208px minmax(0, 1fr); }
   .matrice th, .matrice td { padding-left: 24px; } .matrice .grand-ecran { display: table-cell; } .grand-ecran-ligne { display: inline; } .filtres > .cherche { flex: 0 1 200px; margin: 0 0 0 auto; }
   .liste.ecarts td.principal { width: 56%; } .robots td.principal { width: 24% !important; } .robots td:nth-child(2) { width: 44%; }
   .pointage .tri td { padding: 16px 0 0; border: 0; } .pointage .theme th { padding: 24px 0 8px; border: 0; } .tri + tbody .theme th { padding-top: 12px; }
@@ -527,7 +541,7 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 
   .duo { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .tete-apercu { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } .etat-du-terrain { order: 1; }
   .face-aux-autres :is(thead th, tbody th):first-child { min-width: 320px; }
-  .voix-tracees { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+  .voix-tracees { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .voix-tracees .camembert { grid-template-columns: minmax(0, 1fr); } .duo:has(> .carte) { gap: 0 16px; } .duo > .carte + .carte { margin-top: 40px; }
   .lecture { grid-template-columns: minmax(0, 1fr) 280px; gap: 64px; } .reponses-entieres .lecture { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 24px; } .par-ia { grid-template-columns: repeat(var(--ia, 1), minmax(0, 1fr)); }
   .porte { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .porte > main { padding: 36px 32px 32px; max-width: 424px; margin: 0; justify-self: end; display: flex; flex-direction: column; } .porte h1 { margin-top: 20vh; } .porte .legal { margin-top: auto; padding-top: 48px; }
   .apercu { padding: 48px 64px 48px 96px; gap: 24px; } .apercu > * { max-width: 620px; } .apercu .reponse { font-size: 28px; line-height: 44px; }
@@ -536,7 +550,6 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 /* Assez de place pour écrire l'état et les traits sur une ligne, tant qu'ils sont cinq au plus. Sinon, ils restent l'un sous l'autre. */
 @media (min-width: 640px) {
   .place { grid-template-columns: 200px minmax(0, 1fr); }
-  .profils .parts li, .duo.egal .parts li { grid-template-columns: minmax(0, 1fr) 48px; padding: 8px 0; } .profils .parts .piste, .duo.egal .parts .piste { grid-column: 1 / -1; grid-row: 2; } .profils .parts .discret, .duo.egal .parts .discret { grid-column: 1 / -1; }
   .liste.tiers td.principal { width: 30%; }
 }
 @media (min-width: 960px) { .profils { grid-template-columns: repeat(3, minmax(0, 1fr)); } .duo.egal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -554,12 +567,12 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
-@media (forced-colors: active) { .traits .oui, .traits .cite, .suite .oui, .logo, .signe { fill: CanvasText; } .face, .pion, .colonne-pleine > * { forced-color-adjust: none; } .traits .non, .suite .non { fill: GrayText; } .piste > span, .barre, .barres-dates i, .pastille, .part-voix { forced-color-adjust: none; } }
+@media (forced-colors: active) { .traits .oui, .traits .cite, .suite .oui, .logo, .signe { fill: CanvasText; } .face, .pion, .colonne-pleine > * { forced-color-adjust: none; } .traits .non, .suite .non { fill: GrayText; } .piste > span, .barre, .barres-dates i, .pastille, .part-voix, .fond > span, .blocs > span, .barre-tons > span, .rail, .rail > span, .jauge .case { forced-color-adjust: none; } }
 @media print {
   :root { --page: #fff; --carte: #fff; }
   /* Sans cette demande, un navigateur retire les fonds : les noms surlignés disparaîtraient du rapport imprimé. */
-  mark, .domaine, .barre, .barres-dates i, .pastille, .sources .cliente a { print-color-adjust: exact; }
+  mark, .domaine, .barre, .rail, .rail > span, .fond > span, .blocs > span, .barres-dates i, .pastille, .sources .cliente a { print-color-adjust: exact; }
   /* Les dessins mesurés à l'écran se rangent à la largeur de la feuille. */
-  .rapport { zoom: 0.8; } .courbe > svg { width: 100%; height: auto; } .suite svg { width: 100%; }
+  .rapport { zoom: 0.8; } .dessin > svg { width: 100%; height: auto; } .dessin-et-noms.a-cote { grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; } .carte { break-inside: avoid-page; } .suite svg { width: 100%; }
   .sans-papier, .legal, .chiffres, .tri, .avant { display: none !important; } .pointage thead { position: static; } .bloc { margin-top: 32px; break-inside: avoid-page; } .pointage tr, .depouillement tr { break-inside: avoid; }
 }

@@ -191,7 +191,7 @@ export function PageApercu({ id }: { id: string }) {
             <Evolution p={p} comparees={comparees} {...(reperes.donnees && { reperes: reperes.donnees.map((r) => ({ le: r.le, titre: r.cle ? intitulerAction(r.cle) : `Mission : ${typo(r.titre ?? "")}` })) })} />
             <PartsDeVoix p={p} />
             <ParCategorie p={p} {...(filtres.theme === null && { filtrer })} />
-            <section class="bloc">
+            <section class="bloc carte">
               <header class="sous-entete"><h2>Qui est nommé</h2>{agence && <ChoixMarques valeur={comparees} onChange={setComparees} />}</header>
               <Depouillement marques={premieres} n={n} />
               {agence && comparees === "suivies" && <HorsFiche p={p} />}

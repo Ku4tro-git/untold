@@ -54,6 +54,16 @@ describe("Palette", () => {
       }
       for (const fond of ["surligne", "surligne-site"]) assert.ok(contraste(t.texte!, t[fond]!) >= 7, `texte sur ${fond}`);
     });
+    it(`${theme} : un texte écrit sur une barre ou un bloc teinté se lit`, () => {
+      // Les teintes se mélangent dans style.css : on relit chaque part de couleur, puis on refait le mélange.
+      const part = (debut: string): number => Number(STYLE.slice(STYLE.indexOf(debut)).match(/color-mix\(in srgb, var\(--[\w-]+\) (\d+)%/)![1]) / 100;
+      const meler = (nom: string, p: number): string => `#${[1, 3, 5].map((i) => Math.round(p * parseInt(t[nom]!.slice(i, i + 2), 16) + (1 - p) * parseInt(t.carte!.slice(i, i + 2), 16)).toString(16).padStart(2, "0")).join("")}`;
+      const tons = ["hausse", "neutre", "alerte", "baisse"];
+      const blocs = [...[1, 2, 3].map((n) => meler("neutre", part(`.palier-${n} {`))), ...tons.map((nom) => meler(nom, part(".blocs > :is(")))];
+      for (const bloc of blocs) assert.ok(contraste(t.texte!, bloc) >= 4.5, `texte sur ${bloc} : ${contraste(t.texte!, bloc).toFixed(2)}`);
+      const barres = [meler("neutre", part("--fond-de-barre:")), t["surligne-site"]!, ...tons.map((nom) => meler(nom, part(".themes .fond")))];
+      for (const barre of barres) for (const nom of ["texte", "texte-2"]) assert.ok(contraste(t[nom]!, barre) >= 4.5, `${nom} sur ${barre} : ${contraste(t[nom]!, barre).toFixed(2)}`);
+    });
     it(`${theme} : deux couleurs ne se confondent jamais, daltonisme compris`, () => {
       for (const [vision, { matrice, ecart }] of Object.entries(VISIONS)) {
         for (const [i, a] of SERIES.entries()) {

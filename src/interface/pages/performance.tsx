@@ -8,7 +8,7 @@ import type { AssistantId, LectureGa4, LectureGsc, Trafic, VuePerformance } from
 import { useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Dialogue, useTitre } from "../composants/base.tsx";
 import { EnteteSite, useSession } from "../composants/cadre.tsx";
-import { Chronologie, type Barre } from "../composants/graphiques.tsx";
+import { Chronologie, Fond, type Barre } from "../composants/graphiques.tsx";
 import { NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { useRetenu, useSite } from "../filtres.tsx";
@@ -51,13 +51,13 @@ function Visites({ g, jours }: { g: LectureGa4; jours: number }) {
   const conversions = totalIa(g).conversions;
   if (total === 0) return <section class="bloc"><h2>Visites depuis les IA</h2><p class="discret">Analytics n'a vu aucune visite venue d'un assistant sur ces {jours} jours</p></section>;
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Visites depuis les IA</h2>
       <Chronologie barres={enBarres(g.jours)} titre="Visites depuis les IA" unite={["visite", "visites"]} />
       <ul class="parts assistants">{presents.map((a) => (
         <li key={a.id}>
           <NomAssistant id={a.id} />
-          <span class="piste"><span class="faite" style={{ width: `${(a.visites / plus) * 100}%` }} /></span>
+          <Fond n={a.visites} plus={plus} />
           <strong>{nombre(a.visites)}</strong>
           <span class="discret">{compter(a.conversions, "conversion")}</span>
         </li>
@@ -147,7 +147,7 @@ export function PagePerformance({ id }: { id: string }) {
             {v.ga4 && <Visites g={v.ga4} jours={v.jours} />}
             {v.gsc && (affichages(v.gsc).affichages === 0
               ? <section class="bloc"><h2>Affichages dans l'IA de Google</h2><p class="discret">Search Console n'a compté aucun affichage dans AI Overviews ni dans AI Mode</p></section>
-              : <section class="bloc"><h2>Affichages dans l'IA de Google</h2><Chronologie barres={enBarres(v.gsc.jours.map(([j, n]) => [j, n]))} titre="Affichages dans l'IA de Google" unite={["affichage", "affichages"]} note="Fois où un lien vers le site était visible dans AI Overviews ou AI Mode. L'application Gemini n'y est pas." /></section>)}
+              : <section class="bloc carte"><h2>Affichages dans l'IA de Google</h2><Chronologie barres={enBarres(v.gsc.jours.map(([j, n]) => [j, n]))} titre="Affichages dans l'IA de Google" unite={["affichage", "affichages"]} note="Fois où un lien vers le site était visible dans AI Overviews ou AI Mode. L'application Gemini n'y est pas." /></section>)}
             <Pages v={v} />
             <NonDits />
             {regler && <Dialogue titre="Propriétés Google de ce site" onFermer={() => setRegler(false)}><RelierSite id={id} lien={v.lien} reliee fait={relu} /></Dialogue>}
