@@ -3,6 +3,7 @@
 import type { ComponentChildren } from "preact";
 import { useCallback, useMemo, useState } from "preact/hooks";
 import { trouver } from "../../commun/detection.ts";
+import { ETAPES, INTENTIONS, NOMS_ETAPES, NOMS_INTENTIONS, PORTEES, profiler, type Portee, type Profil } from "../../commun/intentions.ts";
 import { compterMots, contientAnnee, contientMot, sansAccent } from "../../commun/mots.ts";
 import { FICHES, MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
 import type { Case, DetailQuestion, FiltreMoteur, Reponse, VueRecherches } from "../../commun/types.ts";
@@ -101,19 +102,64 @@ function Detail({ site, question, moteurs, releve }: { site: string; question: s
   );
 }
 
+// Ce que cherchent les personnes qui posent ces questions
+
+type Axe = keyof Profil;
+type Choix = { axe: Axe; valeur: string } | null;
+type Profilee = Question & { profil: Profil };
+
+const nommerPortee = (p: Portee, nom: string): string => ({ sans: "Sans marque", client: `Avec ${nom}`, concurrent: "Avec un concurrent" })[p];
+
+/** Trois répartitions des questions. Chaque ligne filtre le tableau, et donne la présence du client sur ses questions. */
+function Profils({ questions, nom, choix, choisir }: { questions: Profilee[]; nom: string; choix: Choix; choisir: (c: Choix) => void }) {
+  const axes: Array<{ axe: Axe; titre: string; valeurs: Array<[string, string]> }> = [
+    { axe: "etape", titre: "Étape d'achat", valeurs: ETAPES.map((e) => [e, NOMS_ETAPES[e]]) },
+    { axe: "intention", titre: "Intention", valeurs: INTENTIONS.map((i) => [i, NOMS_INTENTIONS[i]]) },
+    { axe: "marque", titre: "Avec ou sans marque", valeurs: PORTEES.map((p) => [p, nommerPortee(p, nom)]) },
+  ];
+  return (
+    <section class="bloc">
+      <h2>Profil des questions</h2>
+      <div class="profils">{axes.map(({ axe, titre, valeurs }) => (
+        <div key={axe}>
+          <h3>{titre}</h3>
+          <ul class="parts">{valeurs.map(([valeur, libelle]) => {
+            const siennes = questions.filter((q) => q.profil[axe] === valeur);
+            const { k, n } = compte(siennes.flatMap((q) => Object.values(q.cases)));
+            const ici = choix?.axe === axe && choix.valeur === valeur;
+            return (
+              <li key={valeur}>
+                <button type="button" class="lien" aria-pressed={ici} disabled={siennes.length === 0} onClick={() => choisir(ici ? null : { axe, valeur })}>{libelle}</button>
+                <span class="piste"><span class="faite" style={{ width: `${(siennes.length / questions.length) * 100}%` }} /></span>
+                <strong>{taux(siennes.length, questions.length)}</strong>
+                <span class="discret">{siennes.length === 0 ? "aucune question" : `${compter(siennes.length, "question")}${n > 0 ? `, marque nommée à ${taux(k, n)}` : ""}`}</span>
+              </li>
+            );
+          })}</ul>
+        </div>
+      ))}</div>
+      <p class="discret note">Classement automatique, d'après les mots de chaque question. Une question qui nomme déjà une marque suivie avance d'une étape.</p>
+    </section>
+  );
+}
+
 // Par question
 
 function ParQuestion({ v, site, nom, releve, cherche }: { v: VueRecherches; site: string; nom: string; releve: string | null; cherche: string }) {
   const [presence, setPresence] = usePasse<Presence>(`presence:${site}`, "toutes");
   const [ouverte, setOuverte] = useState<string | null>(null);
+  const [choix, setChoix] = useState<Choix>(null);
+  const questions = useMemo(() => v.questions.map((q): Profilee => ({ ...q, profil: profiler(q.texte, v.marques) })), [v]);
   const total = (p: Presence): number => v.questions.filter((q) => presenceDe(q) === p).length;
   const mot = sansAccent(cherche.trim());
-  const visibles = v.questions.filter((q) => (presence === "toutes" || presenceDe(q) === presence) && (!mot || sansAccent(q.texte).includes(mot)));
+  const visibles = questions.filter((q) => (!choix || q.profil[choix.axe] === choix.valeur) && (presence === "toutes" || presenceDe(q) === presence) && (!mot || sansAccent(q.texte).includes(mot)));
   const [tableau, place] = useColonne();
   const colonnes = v.moteurs.length + 3;
   return (
+    <>
+    {questions.length > 0 && <Profils questions={questions} nom={nom} choix={choix} choisir={setChoix} />}
     <section class="bloc">
-      <h2 class="invisible">Par question</h2>
+      <header class="sous-entete"><h2>{visibles.length === questions.length ? "Questions" : `${nombre(visibles.length)} sur ${compter(questions.length, "question")}`}</h2>{choix && <button type="button" class="lien" onClick={() => setChoix(null)}>Voir toutes les questions</button>}</header>
       <div class="filtres"><Selection discret libelle={`Présence de ${nom}`} valeur={presence} onChange={setPresence} options={[
         ["toutes", `Toutes les questions (${v.questions.length})`], ["jamais", `${nom} jamais nommé (${total("jamais")})`], ["parfois", `${nom} parfois nommé (${total("parfois")})`], ["toujours", `${nom} toujours nommé (${total("toujours")})`],
       ]} /></div>
@@ -126,7 +172,7 @@ function ParQuestion({ v, site, nom, releve, cherche }: { v: VueRecherches; site
             return (
               <tbody key={q.id} class={ici ? "ouverte" : undefined}>
                 <tr class={q.active ? "question" : "question ancienne"}>
-                  <th scope="row"><button type="button" aria-expanded={ici} onClick={() => setOuverte(ici ? null : q.id)}><Icone nom="chevron" /><span>{typo(q.texte)}</span></button><span>{[q.theme, q.active ? "" : "plus suivie"].filter(Boolean).join(", ")}<span class="petit-ecran">{q.theme || !q.active ? ", " : ""}{compter(q.distinctes, "fan-out")}</span></span></th>
+                  <th scope="row"><button type="button" aria-expanded={ici} onClick={() => setOuverte(ici ? null : q.id)}><Icone nom="chevron" /><span>{typo(q.texte)}</span></button><span>{[NOMS_ETAPES[q.profil.etape], `intention ${q.profil.intention}`, q.profil.marque === "sans" ? "" : nommerPortee(q.profil.marque, nom).toLowerCase().replace(nom.toLowerCase(), nom), q.theme, q.active ? "" : "plus suivie"].filter(Boolean).join(", ")}<span class="petit-ecran">{", "}{compter(q.distinctes, "fan-out")}</span></span></th>
                   {v.moteurs.map((m) => {
                     const c = q.cases[m];
                     return <td key={m}>{c ? <span class="case-traits"><Traits traits={c.traits} place={place} libelle={phraseCase(FICHES[m].nom, c)} />{c.n > c.traits.length && <span>{c.nomme} sur {c.n}</span>}</span> : <span>Pas encore</span>}</td>;
@@ -142,6 +188,7 @@ function ParQuestion({ v, site, nom, releve, cherche }: { v: VueRecherches; site
       )}
       <Legende />
     </section>
+    </>
   );
 }
 

@@ -17,6 +17,9 @@ const nommer = (marques: LigneNom[], id: string | null): LigneSource["marque"] =
 type LigneComptee = { citee: number; consultee: number; citations: number; questions: number; marque: string | null } & Record<MoteurId, number>;
 const compter = ({ citee, consultee, citations, questions, chatgpt, gemini, claude }: LigneComptee) => ({ citee, consultee, citations, questions, moteurs: { chatgpt, gemini, claude } });
 
+/** Pages gardées, les plus citées d'abord. L'écran en tire les formats, et dit quelle part des citations elles couvrent. */
+export const PAGES_MAX = 300;
+
 /** Sites retenus sur la période d'avant. Au-delà, l'absence d'un site de cette liste ne dit plus rien. */
 const SITES_D_AVANT = 400;
 
@@ -30,14 +33,19 @@ export async function calculerSources(db: D1Database, client: Client, filtres: F
   const LUES = `FROM reponses p, json_each(p.sources) s WHERE ${DANS_LA_PERIODE} AND p.recherche = 1 AND json_extract(s.value, '$.d') <> ''`;
   // Un texte effacé emporte ses sources : le compter ferait baisser la part de chaque site.
   const EFFECTIFS = `SELECT p.moteur, COUNT(*) AS n, SUM(p.recherche = 1 AND p.texte IS NOT NULL) AS citables, SUM(p.recherche = 1 AND p.texte IS NULL) AS effacees FROM reponses p WHERE ${DANS_LA_PERIODE} GROUP BY p.moteur`;
-  const [effectifs, effectifsAvant, sources, precedentes, pages, somme, marques] = await db.batch([
+  const [effectifs, effectifsAvant, sources, precedentes, pages, parTheme, tailles, marques] = await db.batch([
     lier(EFFECTIFS, voulue),
     lier(EFFECTIFS, avant),
-    lier(`SELECT json_extract(s.value, '$.d') AS domaine, ${COMPTES} ${LUES} GROUP BY 1 ORDER BY citee DESC, consultee DESC, domaine LIMIT 150`, voulue),
+    lier(`SELECT json_extract(s.value, '$.d') AS domaine, COUNT(DISTINCT CASE WHEN ${CITEE} AND p.nomme = 1 THEN p.id END) AS nomme, ${COMPTES} ${LUES} GROUP BY 1 ORDER BY citee DESC, consultee DESC, domaine LIMIT 150`, voulue),
     lier(`SELECT json_extract(s.value, '$.d') AS domaine, COUNT(DISTINCT p.id) AS avant ${LUES} AND ${CITEE} GROUP BY 1 ORDER BY avant DESC, domaine LIMIT ${SITES_D_AVANT}`, avant),
     lier(`SELECT json_extract(s.value, '$.u') AS url, MAX(json_extract(s.value, '$.t')) AS titre, json_extract(s.value, '$.d') AS domaine, ${COMPTES} ${LUES}
-      GROUP BY 1 ORDER BY citee DESC, consultee DESC, url LIMIT 100`, voulue),
-    lier(`SELECT COUNT(*) AS n ${LUES} AND ${CITEE}`, voulue),
+      GROUP BY 1 ORDER BY citee DESC, consultee DESC, url LIMIT ${PAGES_MAX}`, voulue),
+    // Une lecture pour deux réponses : la catégorie où chaque site est le plus cité, et le total des citations, compté avant la coupure.
+    lier(`SELECT json_extract(s.value, '$.d') AS domaine, COALESCE(q.theme, '') AS theme, COUNT(DISTINCT p.id) AS n, SUM(COUNT(*)) OVER () AS total
+      FROM reponses p CROSS JOIN questions q ON q.id = p.question_id CROSS JOIN json_each(p.sources) s
+      WHERE ${DANS_LA_PERIODE} AND p.recherche = 1 AND json_extract(s.value, '$.d') <> '' AND ${CITEE} GROUP BY 1, 2 ORDER BY n DESC, domaine, theme LIMIT 600`, voulue),
+    lier(`SELECT COALESCE(q.theme, '') AS theme, COUNT(*) AS n FROM reponses p CROSS JOIN questions q ON q.id = p.question_id
+      WHERE ${DANS_LA_PERIODE} AND p.recherche = 1 AND p.texte IS NOT NULL GROUP BY 1`, voulue),
     db.prepare(MARQUES).bind(client.id),
   ]);
   type Effectif = { moteur: MoteurId; n: number; citables: number; effacees: number };
@@ -46,7 +54,16 @@ export async function calculerSources(db: D1Database, client: Client, filtres: F
   const citablesAvant = (effectifsAvant!.results as Effectif[]).reduce((t, l) => t + l.citables, 0);
   const avantPar = new Map((precedentes!.results as Array<{ domaine: string; avant: number }>).map((l) => [l.domaine, l.avant]));
   const avantComplet = precedentes!.results.length < SITES_D_AVANT;
-  const lues = sources!.results as Array<LigneComptee & { domaine: string }>;
+  const lues = sources!.results as Array<LigneComptee & { domaine: string; nomme: number }>;
+  const themes = parTheme!.results as Array<{ domaine: string; theme: string; n: number; total: number }>;
+  // En part et non en nombre : sinon la catégorie qui compte le plus de questions gagnerait partout. Une seule réponse ne
+  // suffit pas à l'emporter, sauf si le site n'a pas mieux. À parts égales, le plus grand nombre passe devant.
+  const taille = new Map((tailles!.results as Array<{ theme: string; n: number }>).map((l) => [l.theme, l.n]));
+  const themeDe = new Map<string, NonNullable<LigneSource["theme"]>>();
+  for (const { domaine, theme: nom, n } of themes) {
+    const [sur, tenante] = [taille.get(nom) ?? n, themeDe.get(domaine)];
+    if (!tenante || (n > 1 && n / sur > tenante.n / tenante.sur)) themeDe.set(domaine, { nom, n, sur });
+  }
   const presentes = new Set(lues.filter((l) => l.citee > 0).map((l) => l.domaine));
   return {
     client, depuis,
@@ -54,9 +71,9 @@ export async function calculerSources(db: D1Database, client: Client, filtres: F
     citables: lus.reduce((t, l) => t + l.citables, 0),
     effacees: lus.reduce((t, l) => t + l.effacees, 0),
     citablesAvant,
-    citations: (somme!.results[0] as { n: number }).n,
+    citations: themes[0]?.total ?? 0,
     moteurs: MOTEURS.filter((m) => lus.some((l) => l.moteur === m && l.citables > 0)),
-    sources: lues.map((l) => ({ domaine: l.domaine, ...compter(l), avant: citablesAvant > 0 ? (avantPar.get(l.domaine) ?? (avantComplet ? 0 : null)) : null, marque: nommer(suivies, l.marque) })),
+    sources: lues.map((l) => ({ domaine: l.domaine, ...compter(l), nomme: l.nomme, theme: themeDe.get(l.domaine) ?? null, avant: citablesAvant > 0 ? (avantPar.get(l.domaine) ?? (avantComplet ? 0 : null)) : null, marque: nommer(suivies, l.marque) })),
     pages: (pages!.results as Array<LigneComptee & { url: string; titre: string | null; domaine: string }>)
       .map((l) => ({ url: l.url, titre: l.titre ?? "", domaine: l.domaine, ...compter(l), marque: nommer(suivies, l.marque) })),
     // Au-delà de 150 sites, l'absence d'un site de la liste ne prouve plus qu'il a disparu.
