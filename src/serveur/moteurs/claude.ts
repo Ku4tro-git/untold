@@ -11,7 +11,7 @@ const ENTETES = (cle: string): Record<string, string> => ({ "x-api-key": cle, "a
 export const claude: Moteur = {
   id: "claude",
 
-  preparer({ question, lieu, reglage, cle }) {
+  preparer({ question, lieu, reglage, cle, forme }) {
     const outil: Objet = {
       type: "web_search_20250305", name: "web_search", max_uses: reglage.recherchesMax,
       user_location: {
@@ -24,7 +24,9 @@ export const claude: Moteur = {
       entetes: ENTETES(cle),
       corps: {
         model: reglage.modele,
-        max_tokens: 6000,
+        // La réflexion compte dans cette longueur : un classement n'en demande presque pas.
+        max_tokens: forme?.sortieMax ?? 6000,
+        ...(forme && { output_config: { effort: "low", format: { type: "json_schema", schema: forme.schema } } }),
         messages: [{ role: "user", content: question }],
         ...(reglage.rechercheWeb && { tools: [outil] }),
       },

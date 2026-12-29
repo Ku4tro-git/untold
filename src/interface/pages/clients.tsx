@@ -5,6 +5,7 @@ import { lireSite } from "../../commun/urls.ts";
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Champ, Formulaire, Selection, useTitre } from "../composants/base.tsx";
 import { aller, parProjet, useSession } from "../composants/cadre.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { Trace } from "../composants/trace.tsx";
 import { Signal, Suite } from "../composants/traits.tsx";
 import { nommerSite } from "../filtres.tsx";
@@ -75,7 +76,7 @@ function LigneSite({ c, nom }: { c: LigneClient; nom: string }) {
       <th scope="row"><div><Trace avancee={c.jeu?.parMoteur ?? {}} taille={48} muet /><div><Lien vers={`/clients/${c.id}`}>{nom}</Lien><span>{c.jeu ? `${compter(c.jeu.manche.tenues, "case")} sur ${c.jeu.manche.cases}` : compter(c.questions, "question")}</span><span>{suite}</span></div></div></th>
       {MOTEURS.map((m) => {
         const x = c.moteurs[m];
-        return <td key={m} data-libelle={FICHES[m].nom}>{x && x.n > 0 ? <><strong>{taux(x.nomme, x.n)}</strong><Suite points n={x.nomme} sur={x.n} libelle={`${FICHES[m].nom} : ${x.nomme} sur ${x.n}`} /></> : <span class="discret">Pas de mesure</span>}</td>;
+        return <td key={m}><span class="petit-ecran discret"><NomMoteur moteur={m} /></span>{x && x.n > 0 ? <><strong>{taux(x.nomme, x.n)}</strong><Suite points n={x.nomme} sur={x.n} libelle={`${FICHES[m].nom} : ${x.nomme} sur ${x.n}`} /></> : <span class="discret">Pas de mesure</span>}</td>;
       })}
       <td class="total">{n > 0 && <><strong>{taux(nomme, n)}</strong><span>{nomme} sur {n}</span></>}</td>
     </tr>
@@ -101,7 +102,7 @@ export function PageClients() {
         {liste.some((c) => c.jeu ?? c.alerte) && <ARegarder liste={liste} />}
         <table class="suivis">
           <caption><h2>Tous les sites</h2><p>Réponses qui nomment chaque marque au dernier relevé</p></caption>
-          <thead><tr><th scope="col">Projet</th>{MOTEURS.map((m) => <th scope="col" key={m}>{FICHES[m].nom}</th>)}<th scope="col" class="total">Total</th></tr></thead>
+          <thead><tr><th scope="col">Projet</th>{MOTEURS.map((m) => <th scope="col" key={m}><NomMoteur moteur={m} /></th>)}<th scope="col" class="total">Total</th></tr></thead>
           {parProjet(liste).map((projet) => (
             <tbody key={projet.id} class={projet.sites.length > 1 ? "projet" : undefined}>
               {projet.sites.length > 1 && <tr class="nom-projet"><th scope="rowgroup" colSpan={5}>{projet.nom}<span>{projet.sites.length} sites</span></th></tr>}

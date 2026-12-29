@@ -7,6 +7,7 @@ import { envoyer, useAction, useDonnees, type Ressource } from "../api.ts";
 import { argent, compter, dateHeure, enumerer } from "../format.ts";
 import { erreurMoteur, MOTIFS } from "../textes.ts";
 import { Attendre, Avis, Bouton, Dialogue } from "./base.tsx";
+import { avecLogos, NomMoteur } from "./moteur.tsx";
 import { Traits } from "./traits.tsx";
 
 export function useAvancement(id: string, finir: () => void): Ressource<Avancement> {
@@ -40,7 +41,7 @@ export function Progression({ a, id, affiche, recharger, agence }: { a: Avanceme
           <div class="sous-entete"><h2>Relevé en cours</h2>{agence && <Bouton variante="lien" enCours={arreter.enCours} onClick={() => void arreter.lancer()}>Arrêter</Bouton>}</div>
           <p>{compter(faites, "réponse reçue", "réponses reçues")} sur {releve.prevues}. Quelques questions partent chaque minute, vous pouvez fermer la page.</p>
           <ul class="direct">{a.moteurs.map((m) => (
-            <li key={m.moteur}><span>{FICHES[m.moteur].nom}</span><span class="file">{decouperTraits(m.traits).map((t, i) => <Traits key={i} petit traits={t} libelle={`${t.length} réponses`} />)}</span><span class="discret">{m.traits.length} sur {m.prevues}</span></li>
+            <li key={m.moteur}><span><NomMoteur moteur={m.moteur} /></span><span class="file">{decouperTraits(m.traits).map((t, i) => <Traits key={i} petit traits={t} libelle={`${t.length} réponses`} />)}</span><span class="discret">{m.traits.length} sur {m.prevues}</span></li>
           ))}</ul>
         </>
       ) : motif && (releve.prevues === 0 ? <p>Le relevé prévu le {dateHeure(releve.cree)} n'est pas parti : {motif}.</p>
@@ -60,7 +61,7 @@ export function LancerReleve({ id, onFermer, lance }: { id: string; onFermer: ()
       <Attendre ressource={fiche} lignes={2}>{(f) => {
         const actives = f.questions.filter((q) => q.active).length;
         const cout = f.moteurs.reduce((t, m) => t + f.couts!.parReponse[m], 0) * actives * f.repetitions;
-        return <p>{compter(actives, "question")}, {f.repetitions} fois chacune, chez {enumerer(f.moteurs.map((m) => FICHES[m].nom))} : {compter(actives * f.repetitions * f.moteurs.length, "réponse")} à demander, pour environ {argent(cout)}.</p>;
+        return <p>{compter(actives, "question")}, {f.repetitions === 1 ? "une fois" : `${f.repetitions} fois`} chacune, chez {avecLogos(enumerer(f.moteurs.map((m) => FICHES[m].nom)))} : {compter(actives * f.repetitions * f.moteurs.length, "réponse")} à demander, pour environ {argent(cout)}.</p>;
       }}</Attendre>
       {lancer.erreur && <Avis type="erreur">{lancer.erreur}</Avis>}
       <div class="actions"><Bouton variante="principal" enCours={lancer.enCours} disabled={!fiche.donnees} onClick={() => void lancer.lancer()}>Lancer</Bouton><Bouton variante="lien" onClick={onFermer}>Annuler</Bouton></div>

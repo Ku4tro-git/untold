@@ -10,14 +10,17 @@ const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 export const gemini: Moteur = {
   id: "gemini",
 
-  preparer({ question, reglage, cle }) {
+  preparer({ question, reglage, cle, forme }) {
     return {
       url: `${BASE}/${encodeURIComponent(reglage.modele)}:generateContent`,
       // La clé voyage en en-tête : dans l'adresse, elle finirait dans des journaux.
       entetes: { "x-goog-api-key": cle },
       corps: {
         contents: [{ role: "user", parts: [{ text: question }] }],
-        generationConfig: { maxOutputTokens: 8192 },
+        generationConfig: {
+          maxOutputTokens: forme?.sortieMax ?? 8192,
+          ...(forme && { thinkingConfig: { thinkingLevel: "low" }, responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: forme.schema } } }),
+        },
         ...(reglage.rechercheWeb && { tools: [{ google_search: {} }] }),
       },
     };

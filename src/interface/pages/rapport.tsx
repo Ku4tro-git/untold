@@ -1,19 +1,20 @@
 import { useEffect, useState } from "preact/hooks";
-import type { Periode, Rapport } from "../../commun/types.ts";
+import type { PeriodeToute, Rapport } from "../../commun/types.ts";
 import { envoyer, messageDe } from "../api.ts";
 import { Avis, Bouton, Selection, Squelette, useTitre } from "../composants/base.tsx";
 import { PiedLegal } from "../composants/cadre.tsx";
+import { avecLogos } from "../composants/moteur.tsx";
 import { Logo } from "../composants/logo.tsx";
 import { Coupure } from "../filtres.tsx";
 import { dateLongue, datePleine } from "../format.ts";
 import { prendreSecret } from "../routeur.tsx";
-import { PERIODES } from "../textes.ts";
-import { Evolution, Incomplet, Mouvements, QuiEstNomme, SourcesCitees, TableauPointage } from "./pointage.tsx";
+import { PERIODES, reference } from "../textes.ts";
+import { Evolution, Incomplet, Mouvements, ParCategorie, PartsDeVoix, QuiEstNomme, SourcesCitees, TableauPointage } from "./pointage.tsx";
 
 /** Rapport ouvert avec un lien. Le jeton est effacé de la barre d'adresse et vit dans la page. */
 export function PageRapport() {
   const [jeton] = useState(prendreSecret);
-  const [periode, setPeriode] = useState<Periode>("dernier");
+  const [periode, setPeriode] = useState<PeriodeToute>("dernier");
   const [rapport, setRapport] = useState<Rapport | null>(null);
   const [refus, setRefus] = useState<string | null>(null);
   useEffect(() => {
@@ -29,18 +30,20 @@ export function PageRapport() {
       {refus ? <Avis type="erreur">{refus}</Avis> : !p ? <Squelette lignes={8} /> : (
         <>
           <header class="entete">
-            <div><h1>{p.client.nom}</h1><p class="discret">Présence dans les réponses de ChatGPT, Gemini et Claude.{rapport.agence ? ` Rapport préparé par ${rapport.agence}.` : ""} {dernier ? `Dernier relevé le ${dateLongue(dernier.cree)}.` : ""}</p></div>
+            <div><h1>{p.client.nom}</h1><p class="discret">{avecLogos("Présence dans les réponses de ChatGPT, Gemini et Claude.")}{rapport.agence ? ` Rapport préparé par ${rapport.agence}.` : ""} {dernier ? `Dernier relevé le ${dateLongue(dernier.cree)}.` : ""}</p></div>
             <div class="actions sans-papier"><Selection discret libelle="Période" valeur={periode} onChange={setPeriode} options={PERIODES} />{!__DEMO__ && <Bouton onClick={() => print()}>Imprimer ou enregistrer en PDF</Bouton>}</div>
           </header>
           {p.total.n === 0 ? <div class="vide"><p>Aucune réponse sur la période</p></div> : (
             <>
               <Coupure depuis={p.depuis} />
               <Incomplet p={p} />
-              <TableauPointage p={p} lier={false} periode={periode} />
+              <TableauPointage p={p} lier={false} contre={reference(periode)} />
               <QuiEstNomme p={p} />
               <Evolution p={p} />
+              <PartsDeVoix p={p} />
+              <ParCategorie p={p} />
               <div class="duo"><Mouvements p={p} lier={false} /><SourcesCitees p={p} /></div>
-              <p class="aide">Mesure faite par les API des trois moteurs, en posant chaque question plusieurs fois. Leurs applications grand public peuvent répondre autrement. Lien valable jusqu'au {datePleine(rapport.expire)}.</p>
+              <p class="aide">Mesure faite par les API des trois moteurs. Leurs applications grand public peuvent répondre autrement. Lien valable jusqu'au {datePleine(rapport.expire)}.</p>
             </>
           )}
         </>

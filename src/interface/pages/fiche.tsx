@@ -1,6 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { relevesParMois, type Frequence } from "../../commun/calendrier.ts";
-import { FICHES, MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
+import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
 import type { FicheClient, MarqueSuivie, Partage } from "../../commun/types.ts";
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, BoutonCopier, Case, Champ, Confirmer, Dialogue, Formulaire, Selection, useAnnonce, useTitre } from "../composants/base.tsx";
@@ -8,6 +8,7 @@ import { aller, EnteteSite, parProjet, useSession } from "../composants/cadre.ts
 import { argent, compter, dateCourte, dateHeure, typo } from "../format.ts";
 import { nommerSite } from "../filtres.tsx";
 import { Lien, lienComplet } from "../routeur.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { enLignes } from "./clients.tsx";
 
 type PropsSection = { f: FicheClient; recharger: () => Promise<void> };
@@ -47,11 +48,11 @@ function Rythme({ f, recharger }: PropsSection) {
         </div>
         <div class="grille-champs trois">
           <Selection libelle="Fois par question" valeur={s.repetitions} onChange={(v) => changer({ repetitions: v })} options={Array.from({ length: 10 }, (_, i): [string, string] => [String(i + 1), String(i + 1)])}
-            aide="Un moteur varie d'une réponse à l'autre. Trois fois donne déjà une idée, cinq resserre la marge." />
+            aide="Chaque fois de plus coûte autant que la première. Une seule suffit pour suivre l'ensemble. À partir de trois, un changement se lit question par question." />
           <Champ libelle="Plafond pour ce site" type="number" min={0} pas={1} suffixe="$ par mois" valeur={s.plafond} onChange={(v) => changer({ plafond: v })} inactif={!admin} aide={admin ? "Vide : seul le plafond général s'applique." : "Fixé par un administrateur."} />
         </div>
         <fieldset><legend>Moteurs interrogés</legend>{MOTEURS.map((m) => (
-          <Case key={m} libelle={FICHES[m].nom} cochee={s.moteurs.includes(m)} onChange={(v) => changer({ moteurs: v ? MOTEURS.filter((x) => x === m || s.moteurs.includes(x)) : s.moteurs.filter((x: MoteurId) => x !== m) })} />
+          <Case key={m} libelle={<NomMoteur moteur={m} />} cochee={s.moteurs.includes(m)} onChange={(v) => changer({ moteurs: v ? MOTEURS.filter((x) => x === m || s.moteurs.includes(x)) : s.moteurs.filter((x: MoteurId) => x !== m) })} />
         ))}</fieldset>
         <div class="grille-champs trois">
           <Champ libelle="Ville" valeur={s.ville} onChange={(v) => changer({ ville: v })} />
@@ -121,10 +122,9 @@ function Marques({ f, recharger }: PropsSection) {
 function Questions({ f, recharger }: PropsSection) {
   const annoncer = useAnnonce();
   const [textes, setTextes] = useState("");
-  const [theme, setTheme] = useState("");
   const lues = useMemo(() => enLignes(textes), [textes]);
   const ajouter = useAction(async () => {
-    const { ajoutees } = await envoyer<{ ajoutees: number }>("POST", `/api/clients/${f.id}/questions`, { textes: lues, theme: theme || null });
+    const { ajoutees } = await envoyer<{ ajoutees: number }>("POST", `/api/clients/${f.id}/questions`, { textes: lues });
     annoncer(ajoutees === 0 ? "Ces questions existaient déjà" : `${compter(ajoutees, "question ajoutée", "questions ajoutées")}, au prochain relevé`);
     setTextes("");
     await recharger();
@@ -135,7 +135,7 @@ function Questions({ f, recharger }: PropsSection) {
       <h2>Questions <span class="discret">{f.questions.filter((q) => q.active).length} sur {f.questions.length} posées à chaque relevé</span></h2>
       {[...new Set(f.questions.map((q) => q.theme))].map((theme) => (
         <div class="groupe" key={theme ?? ""}>
-          {theme && <h3>{theme}</h3>}
+          {(theme !== null || f.questions.some((q) => q.theme !== null)) && <h3>{theme ?? "En cours de classement"}</h3>}
           {f.questions.filter((q) => q.theme === theme).map((q) => <Case key={q.id} libelle={typo(q.texte)} cochee={q.active} onChange={(v) => void basculer.lancer(q.id, v)} />)}
         </div>
       ))}
@@ -143,10 +143,10 @@ function Questions({ f, recharger }: PropsSection) {
       <Formulaire class="ajout" onEnvoi={() => void ajouter.lancer()}>
         <h3>Ajouter des questions</h3>
         <Champ libelle="Une question par ligne" valeur={textes} onChange={setTextes} lignes={4} requis />
-        <Champ libelle="Thème" valeur={theme} onChange={setTheme} maxLength={60} largeur="moyen" aide="Facultatif. Regroupe les questions et sert de filtre dans tous les onglets." />
         {ajouter.erreur && <Avis type="erreur">{ajouter.erreur}</Avis>}
         <div class="actions"><Bouton type="submit" enCours={ajouter.enCours} disabled={lues.length === 0}>Ajouter {lues.length > 0 ? compter(lues.length, "question") : ""}</Bouton></div>
       </Formulaire>
+      <p class="aide">Untold range chaque question dans une catégorie dans les minutes qui suivent son ajout, sans rien vous demander.</p>
       <p class="aide">Une question ne se corrige pas, sa mesure ne vaut que pour ses mots exacts. Décochez-la, puis ajoutez la nouvelle version.</p>
     </section>
   );

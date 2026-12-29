@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "preact/hooks";
 import { compterMots, contientMot, sansAccent } from "../../commun/mots.ts";
-import { FICHES, MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
+import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
 import type { VueVerbatims } from "../../commun/types.ts";
 import { useDonnees } from "../api.ts";
 import { Attendre, useTitre } from "../composants/base.tsx";
 import { EnteteSite } from "../composants/cadre.tsx";
+import { NomsMoteurs } from "../composants/moteur.tsx";
 import { surligner } from "../composants/texte.tsx";
 import { BarreFiltres, Coupure, useFiltres, useSite } from "../filtres.tsx";
 import { compter, dateCourte, nombre, typo } from "../format.ts";
@@ -59,7 +60,7 @@ function Liste({ v, cherche }: { v: VueVerbatims; cherche: string }) {
             return (
               <li key={r.cle}>
                 <p>{surligner(typo(r.texte), { marques: v.marques.filter((m) => m.estClient) })}</p>
-                <p class="discret">{MOTEURS.filter((m) => r.moteurs.has(m)).map((m) => FICHES[m].nom).join(", ")}, {fois > 1 ? `${nombre(fois)} réponses, la dernière le ${dateCourte(derniere!.cree)}` : `le ${dateCourte(derniere!.cree)}`}{fois === 1 && derniere!.rang ? `, place ${derniere!.rang}` : ""}{fois === 1 && derniere!.cite ? ", site cité" : ""}</p>
+                <p class="discret"><NomsMoteurs moteurs={MOTEURS.filter((m) => r.moteurs.has(m))} />, {fois > 1 ? `${nombre(fois)} réponses, la dernière le ${dateCourte(derniere!.cree)}` : `le ${dateCourte(derniere!.cree)}`}{fois === 1 && derniere!.rang ? `, place ${derniere!.rang}` : ""}{fois === 1 && derniere!.cite ? ", site cité" : ""}</p>
                 <p class="discret"><Lien vers={`/clients/${v.client.id}/questions/${derniere!.question}`}>{typo(derniere!.texte)}</Lien></p>
               </li>
             );

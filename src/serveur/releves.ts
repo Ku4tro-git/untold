@@ -1,4 +1,4 @@
-// Un relevé pose chaque question active à chaque moteur, plusieurs fois. Les questions attendent
+// Un relevé pose chaque question active à chaque moteur, une fois ou plus. Les questions attendent
 // dans une file en base ; un passage par minute en traite quelques-unes, dans la limite du plafond.
 
 import { moisDe, prochainReleve, type Frequence } from "../commun/calendrier.ts";
@@ -398,6 +398,9 @@ export async function noterRelecturesRatees(db: D1Database, paquets: Paquet[]): 
     .bind(JSON.stringify(paquets.flatMap((p) => p.ids))).run();
 }
 
+/** Une marque corrigée peut changer les phrases qui parlent d'elle : le ton se relit alors, et seulement alors. */
+const RELIRE_LE_TON = ["ton", "ton_motif", "ton_mots", "ton_phrase"].map((c) => `${c} = CASE WHEN extrait IS ?5 THEN ${c} END`).join(", ") + ", ton_essais = CASE WHEN extrait IS ?5 THEN ton_essais ELSE 0 END";
+
 export async function relire(db: D1Database, { clientId, ids }: Paquet): Promise<void> {
   const [clients, marques, connus, reponses] = await db.batch([
     db.prepare("SELECT version_marques, ville, region FROM clients WHERE id = ?1").bind(clientId),
@@ -414,7 +417,8 @@ export async function relire(db: D1Database, { clientId, ids }: Paquet): Promise
     ...(reponses!.results as Array<{ id: string; texte: string; sources: string }>).map(({ id, texte, sources }) => {
       const a = analyser(texte, JSON.parse(sources) as SourceBrute[], reperes);
       return db.prepare(
-        `UPDATE reponses SET nomme = ?2, cite = ?3 * recherche, rang = ?4, extrait = ?5, mentions = ?6, sources = ?7, geo = ?8, version_marques = ?9 WHERE id = ?1`,
+        `UPDATE reponses SET nomme = ?2, cite = ?3 * recherche, rang = ?4, extrait = ?5, mentions = ?6, sources = ?7, geo = ?8, version_marques = ?9,
+           ${RELIRE_LE_TON} WHERE id = ?1`,
       ).bind(id, a.nomme, a.cite, a.rang, a.extrait, a.mentions, a.sources, a.geo, client.version_marques);
     }),
     db.prepare("UPDATE clients SET version_donnees = version_donnees + 1 WHERE id = ?1").bind(clientId),
@@ -430,7 +434,7 @@ export async function menage(env: Env, maintenant: number): Promise<void> {
   const { retention } = await chargerReglages(db);
   // Par paquets, pour rester loin de la limite quotidienne d'écritures de l'offre gratuite.
   const effacer = (avant: number): D1PreparedStatement => db.prepare(
-    `UPDATE reponses SET texte = NULL, extrait = NULL, sources = '[]', requetes = '[]'
+    `UPDATE reponses SET texte = NULL, extrait = NULL, ton_mots = NULL, ton_phrase = NULL, sources = '[]', requetes = '[]'
      WHERE id IN (SELECT id FROM reponses WHERE cree_le < ?1 AND texte IS NOT NULL ORDER BY cree_le LIMIT 3000)`,
   ).bind(avant);
   const lots = await db.batch([
@@ -441,9 +445,12 @@ export async function menage(env: Env, maintenant: number): Promise<void> {
     db.prepare("DELETE FROM partages WHERE expire_le < ?1").bind(maintenant - 30 * JOUR),
     db.prepare("DELETE FROM vues WHERE cree_le < ?1").bind(maintenant - 2 * JOUR),
     db.prepare("DELETE FROM journal WHERE cree_le < ?1").bind(maintenant - 365 * JOUR),
+    db.prepare("DELETE FROM google_vues WHERE lu_le < ?1").bind(maintenant - 30 * JOUR),
     db.prepare("DELETE FROM taches WHERE statut = 'echec' AND pas_avant < ?1").bind(maintenant - 30 * JOUR),
     // Un arbitrage abandonné après trois échecs a droit à une nouvelle chance chaque jour.
     db.prepare("UPDATE clients SET essais_arbitrage = 0 WHERE a_arbitrer = 1 AND essais_arbitrage > 0"),
+    // Une phrase tirée d'une réponse ne survit pas à son texte.
+    db.prepare("DELETE FROM affirmations WHERE NOT EXISTS (SELECT 1 FROM affirmations_reponses l JOIN reponses p ON p.id = l.reponse_id WHERE l.affirmation_id = affirmations.id AND p.texte IS NOT NULL)"),
     effacer(maintenant - retention * JOUR),
   ]);
   // À 80 % de la taille permise, les textes les plus anciens partent sans attendre leur terme. Le dernier mois reste.

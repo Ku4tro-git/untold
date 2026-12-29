@@ -2,6 +2,7 @@
 // aux exemples : ils ne mènent nulle part.
 
 import type { MoteurId } from "../commun/moteurs.ts";
+import type { Motif } from "../commun/sentiment.ts";
 
 type Marque = { nom: string; domaine: string; atouts: string[]; chance: Record<MoteurId, number> };
 /** Marque que les moteurs nomment sans que l'agence l'ait déclarée. */
@@ -19,7 +20,12 @@ export type ClientFictif = {
   /** Bascules nettes au dernier relevé : le moteur se met à nommer le client partout, ou cesse de le faire. */
   bascules: Array<{ debut: string; moteur: MoteurId; nomme: boolean }>;
   sites: string[]; conseils: string[];
+  /** Ce que les réponses reprochent parfois au client, à la place d'un atout. */
+  reproches: Reproche[];
+  /** Pages de son site, chacune avec ses phrases, et ce que les réponses en disent de travers : [mots de la réponse, mots du site]. */
+  pages: Record<string, string[]>; erreurs: Array<[string, string]>;
 };
+type Reproche = { atout: string; ton: "reserve" | "negatif"; motif: Motif; mots: string };
 
 export const CLIENTS: ClientFictif[] = [
   {
@@ -51,6 +57,16 @@ export const CLIENTS: ClientFictif[] = [
     bascules: [{ debut: "Quelle menuiserie contacter", moteur: "claude", nomme: true }, { debut: "Combien coûte", moteur: "gemini", nomme: false }],
     sites: ["avis-chantiers.example", "annuaire-artisans.example", "gazette-de-dijon.example", "forum-renovation.example", "guide-escalier.example"],
     conseils: ["Demandez au moins deux devis détaillés, avec l'essence de bois, la finition et la pose.", "Vérifiez l'assurance décennale et demandez à voir une réalisation récente.", "Comptez généralement deux à trois mois entre la prise de cotes et la pose."],
+    reproches: [
+      { atout: "beau travail sur le chêne, mais des devis souvent plus élevés que la moyenne locale", ton: "reserve", motif: "prix", mots: "devis souvent plus élevés" },
+      { atout: "bon atelier, même si plusieurs clients parlent d'un délai de pose qui s'allonge", ton: "reserve", motif: "delais", mots: "délai de pose qui s'allonge" },
+      { atout: "des avis récents se plaignent de relances sans réponse après la signature du devis", ton: "negatif", motif: "service", mots: "relances sans réponse" },
+    ],
+    pages: {
+      "/": ["Escaliers, fenêtres et agencements en bois, dessinés et fabriqués à Dijon.", "Atelier ouvert du lundi au vendredi, de 8 h à 17 h."],
+      "/tarifs-et-delais": ["Le devis est gratuit et rendu sous 5 jours.", "La pose a lieu quatre à cinq semaines après la prise de cotes."],
+    },
+    erreurs: [["huit à dix semaines", "quatre à cinq semaines"]],
   },
   {
     nom: "Cabinet Lormeval", domaine: "lormeval.example", ville: "Nantes",
@@ -79,6 +95,13 @@ export const CLIENTS: ClientFictif[] = [
     bascules: [{ debut: "Quels cabinets comptables", moteur: "chatgpt", nomme: true }],
     sites: ["annuaire-experts.example", "createurs-nantais.example", "compta-comparee.example", "journal-des-pme.example"],
     conseils: ["Demandez qui suivra votre dossier au quotidien et à quel rythme.", "Comparez ce que le forfait comprend : bilan, paie, déclarations, conseil.", "Un premier rendez-vous gratuit permet souvent de juger la relation."],
+    reproches: [
+      { atout: "suivi sérieux, mais des honoraires que plusieurs créateurs jugent élevés pour une petite structure", ton: "reserve", motif: "prix", mots: "honoraires que plusieurs créateurs jugent élevés" },
+      { atout: "cabinet compétent, dont le premier rendez-vous est facturé 90 euros", ton: "reserve", motif: "prix", mots: "facturé 90 euros" },
+      { atout: "plusieurs avis signalent des réponses lentes en période de bilan", ton: "negatif", motif: "delais", mots: "réponses lentes en période de bilan" },
+    ],
+    pages: { "/": ["Expertise comptable à Nantes depuis 1998.", "Le premier rendez-vous est gratuit et sans engagement."], "/tarifs": ["Forfait création à partir de 120 euros par mois."] },
+    erreurs: [["facturé 90 euros", "gratuit et sans engagement"]],
   },
   {
     projet: "Vélomère", nom: "Vélomère", domaine: "velomere.example", ville: null,
@@ -105,6 +128,12 @@ export const CLIENTS: ClientFictif[] = [
     ], elan: { chatgpt: 0.12, gemini: 0.22, claude: 0.06 }, bascules: [],
     sites: ["essais-velo.example", "familles-a-velo.example", "comparatif-cargo.example", "forum-velotaf.example"],
     conseils: ["Essayez-le chargé : le comportement change beaucoup avec deux enfants.", "Mesurez l'endroit où il dormira avant de commander.", "Regardez les aides de votre collectivité, qui varient d'une ville à l'autre."],
+    reproches: [
+      { atout: "longtail stable, plus cher que ses concurrents à équipement égal", ton: "reserve", motif: "prix", mots: "plus cher que ses concurrents" },
+      { atout: "bon vélo, avec une autonomie jugée courte par les familles qui roulent en côte", ton: "reserve", motif: "qualite", mots: "autonomie jugée courte" },
+    ],
+    pages: { "/": ["Vélos cargo assemblés à la main en France.", "Pièces détachées disponibles pendant quinze ans."], "/garantie": ["Le cadre est garanti 10 ans, la batterie 2 ans."] },
+    erreurs: [["disponibles dix ans", "pendant quinze ans"]],
   },
   {
     projet: "Vélomère", nom: "Vélomère Pro", domaine: "velomere-pro.example", ville: null, robots: null,
@@ -127,6 +156,11 @@ export const CLIENTS: ClientFictif[] = [
     ], elan: { chatgpt: 0.24, gemini: 0.06, claude: 0.12 }, bascules: [],
     sites: ["logistique-urbaine.example", "annuaire-flottes.example", "essais-velo.example", "journal-des-artisans.example"],
     conseils: ["Faites chiffrer l'immobilisation : un vélo arrêté coûte plus que son entretien.", "Demandez un essai d'une semaine sur une vraie tournée.", "Vérifiez le délai d'intervention garanti dans le contrat."],
+    reproches: [
+      { atout: "offre de flotte récente, avec peu de retours d'entreprises pour l'instant", ton: "reserve", motif: "confiance", mots: "peu de retours d'entreprises" },
+    ],
+    pages: { "/": ["Entretien sur site sous 24 heures, partout en France."] },
+    erreurs: [["sous 48 heures", "sous 24 heures"]],
   },
 ];
 
@@ -142,12 +176,30 @@ export function hasard(graine: string): () => number {
   };
 }
 
+/** Le client a une page par catégorie de questions : ce sont elles que les moteurs citent. */
+export const pageDuTheme = (theme: string): string => theme.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-");
+
 export type ReponseFictive = { texte: string; citees: Array<{ url: string; title: string }>; consultees: Array<{ url: string; title: string }>; recherches: string[] };
+
+/** La page d'un site tiers sur un sujet : son format tient au nom du site, comme un forum publie des discussions. */
+function pageFictive(site: string, sujet: string, ville: string | null): { url: string; title: string } {
+  const enSlug = (texte: string): string => texte.normalize("NFD").replace(/[\u0300-\u036F]/g, "").toLowerCase().replace(/[^a-z]+/g, "-");
+  const [slug, lieu] = [enSlug(sujet), ville ?? "France"];
+  const nom = site.replace(".example", "").replace(/-/g, " ");
+  const [chemin, titre] = /^forum/.test(site) ? [`sujet/${slug}-${enSlug(lieu)}`, `${sujet} : vos retours`]
+    : /^annuaire/.test(site) ? [`annuaire/${enSlug(lieu)}/${slug}`, `${sujet}, ${lieu}`]
+    : /^(gazette|journal)/.test(site) ? [`actualites/${slug}-${enSlug(lieu)}-reportage`, `${sujet} : reportage, ${lieu}`]
+    : /^guide|^createurs|^logistique/.test(site) ? [`guide-${slug}`, `${sujet} : le guide`]
+    : /compar/.test(site) ? [`comparatif-${slug}`, `${sujet} : comparatif`]
+    : [`top-10-${slug}`, `Top 10 ${sujet.toLowerCase()}, ${lieu}`];
+  return { url: `https://${site}/${chemin}`, title: `${titre}, ${nom}` };
+}
 
 /** `avancee` va de 0 (premier relevé) à 1 (dernier) : elle fait évoluer la présence du client. */
 export function repondre(question: string, moteur: MoteurId, avancee: number, tirage: number): ReponseFictive {
   const c = CLIENTS.find((x) => x.questions.some(([q]) => q === question)) ?? CLIENTS[0]!;
   const des = hasard(`${question}|${moteur}|${avancee.toFixed(2)}|${tirage}`);
+  const theme = c.questions.find(([q]) => q === question)?.[1] ?? "Accueil";
   const affinite = hasard(`${question}|${moteur}`)() * 0.7 - 0.35;
   const un = <T,>(liste: T[]): T => liste[Math.floor(des() * liste.length)]!;
   const generale = /critères|biporteur|en ligne ou/i.test(question);
@@ -159,7 +211,10 @@ export function repondre(question: string, moteur: MoteurId, avancee: number, ti
   const bascule = c.bascules.find((b) => b.moteur === moteur && question.startsWith(b.debut));
   const present = bascule ? bascule.nomme === (avancee >= 1) : garder(c.nom, c.client.chance[moteur] + c.elan[moteur] * avancee + affinite);
   if (present) retenues.splice(Math.floor(des() * Math.min(retenues.length + 1, 3)), 0, c.client);
-  const noms: Array<{ nom: string; atout: string }> = retenues.map((m) => ({ nom: m.nom, atout: un(m.atouts) }));
+  // Un reproche prend parfois la place d'un atout, avec son propre tirage : rien d'autre ne change dans la réponse.
+  const humeur = hasard(`${question}|${moteur}|${avancee.toFixed(2)}|${tirage}|ton`);
+  const reproche = humeur() < 0.16 ? c.reproches[Math.floor(humeur() * c.reproches.length)] : undefined;
+  const noms: Array<{ nom: string; atout: string }> = retenues.map((m) => { const atout = un(m.atouts); return { nom: m.nom, atout: m === c.client && reproche ? reproche.atout : atout }; });
   if (des() < 0.4) noms.push({ nom: un(c.intrus), atout: "moins d'avis en ligne, mais plusieurs réalisations récentes" });
   // Les marques imprévues ont leur propre tirage : elles s'ajoutent sans changer la présence du client ni de ses concurrents.
   const ailleurs = hasard(`${question}|${moteur}|${avancee.toFixed(2)}|${tirage}|imprevues`);
@@ -174,10 +229,11 @@ export function repondre(question: string, moteur: MoteurId, avancee: number, ti
   const lecture = moteur === "chatgpt" && ailleurs() < 0.35 ? "\n\nAvis lus sur **Google Maps** et **PagesJaunes**." : "";
 
   const lieu = c.ville ? `à ${c.ville}` : "en France";
-  const page = (site: string): { url: string; title: string } => ({ url: `https://${site}/${c.ville ? `${c.ville.toLowerCase()}-` : ""}selection`, title: `Sélection ${c.ville ?? "nationale"}, ${site.replace(".example", "").replace(/-/g, " ")}` });
+  const sujet = c.questions.find(([q]) => q === question)?.[1] ?? "Sélection";
+  const page = (site: string): { url: string; title: string } => pageFictive(site, sujet, c.ville);
   const sites = [...c.sites].sort(() => des() - 0.5);
   const citees = sites.slice(0, 1 + Math.floor(des() * 3)).map(page);
-  for (const m of retenues) if (des() < (m === c.client ? 0.5 : 0.35)) citees.push({ url: `https://www.${m.domaine}/${m === c.client ? "realisations" : ""}`, title: m === c.client ? `${m.nom}, réalisations` : m.nom });
+  for (const m of retenues) if (des() < (m === c.client ? 0.5 : 0.35)) citees.push({ url: `https://www.${m.domaine}/${m === c.client ? pageDuTheme(theme) : ""}`, title: m === c.client ? `${m.nom}, ${theme.toLowerCase()}` : m.nom });
   const consultees = sites.slice(3).map(page);
   if (!present && des() < 0.35) consultees.push({ url: `https://www.${c.domaine}/`, title: c.nom });
 
@@ -204,3 +260,16 @@ export function repondre(question: string, moteur: MoteurId, avancee: number, ti
   }))];
   return { texte, citees: moteur === "gemini" ? [] : citees, consultees: moteur === "gemini" ? [] : consultees, recherches };
 }
+
+/** Le ton que l'on lirait dans ces phrases. Les mots rendus s'y trouvent toujours. */
+export function lireHumeur(phrases: string[]): { ton: string; motif: string; phrase: number; mots: string } {
+  for (const [i, phrase] of phrases.entries()) {
+    for (const { ton, motif, mots } of CLIENTS.flatMap((c) => c.reproches)) if (phrase.includes(mots)) return { ton, motif, phrase: i + 1, mots };
+  }
+  for (const [i, phrase] of phrases.entries()) for (const [mots, motif] of ELOGES) if (phrase.includes(mots)) return { ton: "positif", motif, phrase: i + 1, mots };
+  return { ton: "neutre", motif: "autre", phrase: 0, mots: "" };
+}
+const ELOGES: Array<[string, Motif]> = [
+  ["qualité de ses finitions", "qualite"], ["connu pour ses escaliers en chêne", "offre"], ["interlocuteur unique", "service"], ["bien identifié sur le crédit d'impôt recherche", "confiance"],
+  ["stable et facile à garer", "qualite"], ["service après-vente", "service"], ["entretien sur site", "service"],
+];

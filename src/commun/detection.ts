@@ -133,7 +133,7 @@ export function classer(occurrences: Occurrence[]): Classement {
   return classement;
 }
 
-const nettoyerExtrait = (texte: string): string =>
+export const nettoyer = (texte: string): string =>
   texte.replace(RE_MARQUEUR, "").replaceAll("\u2060", "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#>|]+/g, " ").replace(/\s+/g, " ").replace(/ (?=[,.)](?:\s|$))/g, "").trim().replace(/^(?:[-\u2022]|\d{1,2}[.)]) /, "");
 
 /** La phrase où la marque apparaît, sans mise en forme, coupée proprement si elle est longue. */
@@ -146,6 +146,6 @@ export function extraire(texte: string, occurrence: Occurrence, portee = 150): s
   const finSuivante = apres.search(/\n|[.!?](\s|$|\uE000)/);
   const coupeApres = finSuivante < 0 && occurrence.fin + portee < texte.length;
   const suite = finSuivante >= 0 ? apres.slice(0, finSuivante + 1) : apres;
-  const phrase = nettoyerExtrait(avant.slice(debutPhrase) + texte.slice(occurrence.debut, occurrence.fin) + suite);
+  const phrase = nettoyer(avant.slice(debutPhrase) + texte.slice(occurrence.debut, occurrence.fin) + suite);
   return `${coupeAvant ? "… " : ""}${phrase}${coupeApres ? " …" : ""}`;
 }

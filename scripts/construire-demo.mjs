@@ -23,7 +23,7 @@ writeFileSync(`${sortie}/index.html`, `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Untold, démonstration</title>
-<meta name="claude:search" content="Démonstration interactive d'Untold, une application qui suit la présence d'une marque dans les réponses de ChatGPT, Gemini et Claude (suivi GEO). On y parcourt trois projets fictifs, dont un à deux sites : aperçu, terrain et trophées, missions, query fan-outs, sources, concurrents, verbatims, accès des robots, dépenses et rapport partagé.">
+<meta name="claude:search" content="Démonstration interactive d'Untold, une application qui suit la présence d'une marque dans les réponses de ChatGPT, Gemini et Claude (suivi GEO). On y parcourt trois projets fictifs, dont un à deux sites : aperçu, terrain et trophées, missions, query fan-outs, sources, performance, concurrents, verbatims, accès des robots, dépenses et rapport partagé.">
 <link rel="icon" href="data:image/svg+xml;base64,${icone}">
 <style>${css.outputFiles[0].text}</style>
 </head>

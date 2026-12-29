@@ -47,7 +47,7 @@ export const TROPHEES: Record<GenreTrophee, { nom: string; condition: string; un
   renversement: { nom: "Renversement", condition: "Une case prise par un concurrent passe à la marque et s'y confirme" },
   cinq_de_suite: { nom: "Cinq de suite", condition: "Une même case menée cinq relevés d'affilée", unite: "relevés" },
   devant: { nom: "Devant un concurrent", condition: "Nommée plus souvent que lui deux relevés de suite, avec un écart trop grand pour tenir au hasard" },
-  theme: { nom: "Thème complet", condition: "Toutes les cases d'un thème acquises", unite: "cases" },
+  theme: { nom: "Catégorie complète", condition: "Toutes les cases d'une catégorie acquises", unite: "cases" },
   moitie: { nom: "La moitié du terrain", condition: "Une case sur deux acquise", unite: "cases" },
   portes_ouvertes: { nom: "Portes ouvertes", condition: "Le site laisse entrer les robots de réponse des trois moteurs", unite: "robots" },
   mission: { nom: "Mission accomplie", condition: "Une première mission gagnée" },

@@ -21,7 +21,7 @@ const refus = (message: string, statut = 409): Retour => ({ statut, donnees: { c
 /** Relevé simulé : les traits du dernier relevé arrivent peu à peu. */
 let simulation: { client: string; debut: number; arrete: boolean } | null = null;
 
-const FICHIERS: Record<string, string> = { pages: "sources", questions: "questions", pointage: "pointage", ordre: "ordre", sources: "sources", recherches: "recherches", verbatims: "verbatims", terrain: "jeu", trophees: "jeu", missions: "jeu" };
+const FICHIERS: Record<string, string> = { pages: "sources", questions: "questions", pointage: "pointage", ordre: "ordre", sources: "sources", recherches: "recherches", verbatims: "verbatims", ecart: "ecart", terrain: "jeu", trophees: "jeu", missions: "jeu", plan: "jeu", reperes: "jeu", affirmations: "jeu", sentiment: "sentiment", performance: "performance" };
 /** Une vue enregistrée. Deux vues identiques ne le sont qu'une fois : la seconde renvoie à la première. */
 async function lire(chemin: string): Promise<unknown> {
   const [, client, page] = /^\/api\/clients\/([a-z]+)(?:\/([a-z]+))?/.exec(chemin) ?? [];
@@ -48,11 +48,11 @@ async function avancement(client: string, enregistre: Avancement): Promise<Avanc
 export async function transporter(methode: Methode, chemin: string, corps?: unknown): Promise<Retour> {
   const client = /^\/api\/clients\/([a-z]+)/.exec(chemin)?.[1];
   if (methode === "GET") {
-    const nom = chemin.startsWith("/api/journal") ? "/api/journal" : chemin.startsWith("/api/depenses") ? "/api/depenses" : decodeURIComponent(chemin);
+    const nom = chemin.startsWith("/api/journal") ? "/api/journal" : chemin.startsWith("/api/depenses") ? "/api/depenses" : decodeURIComponent(/\/(pointage|sources)\?/.test(chemin) ? chemin : chemin.replace(/&comparer=[^&]*/, ""));
     const donnees = await lire(nom);
     if (donnees === undefined) return refus("La démonstration ne garde pas ce détail pour ces filtres.", 404);
     if (client && chemin.endsWith("/avancement")) return bon(await avancement(client, donnees as Avancement));
-    if (client && chemin.includes("/pointage?")) return bon(appliquer(structuredClone(donnees as Pointage), await lire(nom.replace("/pointage?", "/ordre?")) as Ordre));
+    if (client && chemin.includes("/pointage?")) return bon(appliquer(structuredClone(donnees as Pointage), await lire(nom.replace("/pointage?", "/ordre?").replace(/&comparer=.*/, "")) as Ordre));
     return bon(structuredClone(reporter(nom, donnees)));
   }
   if (chemin === "/api/deconnexion") return bon({ fait: true });

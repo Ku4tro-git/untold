@@ -5,10 +5,10 @@ import { FICHES, MOTEURS, type MoteurId } from "../commun/moteurs.ts";
 import { comparer } from "../commun/statistiques.ts";
 import type { Periode, Pointage } from "../commun/types.ts";
 import { compter, enumerer, nombre, taux } from "./format.ts";
-import { PAR_RAPPORT } from "./textes.ts";
+import { reference } from "./textes.ts";
 
 const MOTEURS_PROCHES = "D'un moteur à l'autre, l'écart est trop petit pour conclure.";
-const sansSuite = (periode: Periode): string => `L'écart ${PAR_RAPPORT[periode]} est trop petit pour conclure.`;
+const sansSuite = (rapport: string): string => `L'écart ${rapport} est trop petit pour conclure.`;
 
 const pourcent = (k: number, n: number): string => taux(k, n).replace("<", "moins de").replace(">", "plus de");
 
@@ -28,16 +28,16 @@ function presence({ client, total, parMoteur }: Pointage): string[] {
   return phrases;
 }
 
-function changement({ client, comparaison }: Pointage, periode: Periode): string[] {
+function changement({ client, comparaison }: Pointage, rapport: string): string[] {
   if (!comparaison) return [];
   const { avant, apres } = comparaison.nomme;
   const lu = comparer(apres[0], apres[1], avant[0], avant[1]);
   if (!lu) return [];
   const ecart = apres[0] / apres[1] - avant[0] / avant[1];
-  if (Math.abs(ecart) < 1e-9) return [`La présence de ${client.nom} ne bouge pas ${PAR_RAPPORT[periode]}.`];
-  if (!lu.net) return [sansSuite(periode)];
+  if (Math.abs(ecart) < 1e-9) return [`La présence de ${client.nom} ne bouge pas ${rapport}.`];
+  if (!lu.net) return [sansSuite(rapport)];
   const points = Math.abs(lu.points);
-  return [`La présence de ${client.nom} ${ecart > 0 ? "gagne" : "perd"} ${points === 0 ? "moins d'un\u00A0point" : `${nombre(points)}\u00A0${points < 2 ? "point" : "points"}`} ${PAR_RAPPORT[periode]}, un écart trop grand pour tenir au hasard.`];
+  return [`La présence de ${client.nom} ${ecart > 0 ? "gagne" : "perd"} ${points === 0 ? "moins d'un\u00A0point" : `${nombre(points)}\u00A0${points < 2 ? "point" : "points"}`} ${rapport}, un écart trop grand pour tenir au hasard.`];
 }
 
 /** Marques de la fiche nommées dans plus de réponses que le client. Une réponse ou deux de plus ne font pas un classement. */
@@ -66,9 +66,10 @@ function citation({ total }: Pointage, site: boolean): string[] {
 
 export function resumer(p: Pointage, periode: Periode, site = true): string[] {
   if (p.total.n === 0) return [];
-  const phrases = [...presence(p), ...changement(p, periode)];
+  const { rapport } = reference(periode, p.enFace);
+  const phrases = [...presence(p), ...changement(p, rapport)];
   // Deux écarts trop petits à la suite se disent en une phrase.
-  if (phrases.at(-2) === MOTEURS_PROCHES && phrases.at(-1) === sansSuite(periode)) phrases.splice(-2, 2, `D'un moteur à l'autre comme ${PAR_RAPPORT[periode]}, l'écart est trop petit pour conclure.`);
+  if (phrases.at(-2) === MOTEURS_PROCHES && phrases.at(-1) === sansSuite(rapport)) phrases.splice(-2, 2, `D'un moteur à l'autre comme ${rapport}, l'écart est trop petit pour conclure.`);
   return [...phrases, ...devant(p), ...citation(p, site)];
 }
 

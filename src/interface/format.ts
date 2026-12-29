@@ -45,6 +45,8 @@ const moisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "
 /** Le jour et son mois ne se séparent pas en fin de ligne. */
 const souder = (date: string): string => date.replace(/(\d) /g, "$1\u00A0");
 export const dateCourte = (t: number): string => souder((Date.now() - t > 300 * 86_400_000 ? jourAnnee : jour).format(t));
+/** "2026-12-08", tel que Google écrit un jour. Lu à midi pour rester le même jour dans tous les fuseaux d'Europe et d'Amérique. */
+export const jourCourt = (iso: string): string => dateCourte(Date.parse(`${iso}T12:00:00Z`));
 export const dateLongue = (t: number): string => souder(jourLong.format(t));
 /** Sans abréviation : à employer en fin de phrase, où "déc." ferait double point. */
 export const datePleine = (t: number): string => souder(jourPlein.format(t));

@@ -28,7 +28,9 @@ export type Lecture = Usage & {
   modele: string;
 };
 
-export type Demande = { question: string; lieu: Lieu; reglage: ReglageMoteur; cle: string };
+/** Une réponse au format JSON, limitée à ce schéma. */
+export type Forme = { nom: string; schema: Objet; sortieMax: number };
+export type Demande = { question: string; lieu: Lieu; reglage: ReglageMoteur; cle: string; forme?: Forme };
 
 export interface Moteur {
   id: MoteurId;

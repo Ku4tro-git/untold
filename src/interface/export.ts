@@ -15,7 +15,7 @@ export const cellule = (valeur: string | number | boolean | null): string => {
   return `"${neutre.replace(/"/g, '""')}"`;
 };
 
-const COLONNES = ["Date", "Question", "Thème", "Moteur", "Modèle", "Origine", "Nommé", "Site cité", "Rang", "Extrait", "Sources citées", "Marques suivies nommées"];
+const COLONNES = ["Date", "Question", "Catégorie", "Moteur", "Modèle", "Origine", "Nommé", "Site cité", "Rang", "Extrait", "Sources citées", "Marques suivies nommées"];
 
 export function versCsv(lignes: LigneExport[]): string {
   // Le compte d'un client ne reçoit pas les concurrents GEO : la colonne n'existe alors pas.

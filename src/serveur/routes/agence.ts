@@ -161,6 +161,7 @@ export const routesAgence: Route[] = [
       agence: { nom: "Nom de l'agence", lire: puis(nullable(texte(1, 80)), (v) => v ?? "", "texte attendu"), facultatif: true },
       plafond: { nom: "Plafond mensuel", lire: decimal(0, 100_000), facultatif: true },
       retention: { nom: "Conservation", lire: entier(30, 730), facultatif: true },
+      sentiment: { nom: "Analyse de sentiment", lire: booleen, facultatif: true },
       moteurs: {
         nom: "Moteurs", facultatif: true,
         lire: objet({

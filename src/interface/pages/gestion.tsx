@@ -5,6 +5,7 @@ import type { LigneJournal, Role, VueCompte, VueDepenses, VueEquipe, VueReglages
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, BoutonCopier, Case, Champ, ChampMotDePasse, Dialogue, Formulaire, Selection, useAnnonce, useTitre } from "../composants/base.tsx";
 import { parProjet, useSession } from "../composants/cadre.tsx";
+import { NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { nommerSite } from "../filtres.tsx";
 import { argent, compter, dateCourte, dateHeure, dateLongue, heureSeule, nomDuMois, nombre, typo } from "../format.ts";
@@ -13,6 +14,7 @@ import { lienComplet } from "../routeur.tsx";
 import { erreurMoteur, raconter, ROLES } from "../textes.ts";
 import { apparence, changerApparence, type Apparence } from "../theme.ts";
 import { CodesSecours } from "./acces.tsx";
+import { ReglagesGoogle } from "./google.tsx";
 
 // Dépenses
 
@@ -59,7 +61,7 @@ export function PageDepenses() {
               <h2>Par site</h2>
               {clients.length === 0 ? <p class="discret">Aucun appel en {nomDuMois(d.mois)}</p> : (
                 <table class="liste" style={{ "--colonnes": MOTEURS.length + 1 }}>
-                  <thead><tr><th scope="col">Site</th><th scope="col" class="droite grand-ecran">Appels</th><th scope="col" class="droite grand-ecran">Recherches web</th>{MOTEURS.map((m) => <th scope="col" class="droite" key={m}>{FICHES[m].nom}</th>)}<th scope="col" class="droite">Total</th></tr></thead>
+                  <thead><tr><th scope="col">Site</th><th scope="col" class="droite grand-ecran">Appels</th><th scope="col" class="droite grand-ecran">Recherches web</th>{MOTEURS.map((m) => <th scope="col" class="droite" key={m}><NomMoteur moteur={m} /></th>)}<th scope="col" class="droite">Total</th></tr></thead>
                   <tbody>{clients.map((c) => {
                     const [appels, recherches] = [c.lignes.reduce((t, l) => t + l.appels, 0), c.lignes.reduce((t, l) => t + l.recherches, 0)];
                     return (
@@ -113,7 +115,7 @@ function FicheMoteur({ moteur, r, cle, recharger }: { moteur: MoteurId; r: Regla
   const verifier = useAction(async () => setVerdict(await envoyer<Verdict>("POST", `/api/reglages/cles/${moteur}`)));
   return (
     <section class="bloc">
-      <h2>{fiche.nom}</h2>
+      <h2><NomMoteur moteur={moteur} /></h2>
       <p class="aide">{cle ? <>Clé API enregistrée sur le serveur. <Bouton variante="lien" enCours={verifier.enCours} onClick={() => void verifier.lancer()}>Vérifier la clé</Bouton></> : <>Clé API absente. <LienExterne url={fiche.console}>La créer chez {fiche.editeur}</LienExterne>, puis l'enregistrer chez Cloudflare dans le secret {fiche.secret}</>}</p>
       {verdict && (verdict.valide ? <Avis>Clé acceptée par {fiche.editeur}.</Avis> : <Avis type="erreur">{erreurMoteur(moteur, verdict.code ?? "requete")}</Avis>)}
       {verifier.erreur && <Avis type="erreur">{verifier.erreur}</Avis>}
@@ -146,8 +148,9 @@ function General({ v, recharger }: { v: VueReglages; recharger: () => Promise<vo
   const [agence, setAgence] = useState(v.agence);
   const [plafond, setPlafond] = useState(String(v.plafond));
   const [retention, setRetention] = useState(String(v.retention));
+  const [sentiment, setSentiment] = useState(v.sentiment);
   const enregistrer = useAction(async () => {
-    await envoyer("PATCH", "/api/reglages", { agence, plafond: Number(plafond.replace(",", ".")), retention: Number(retention) });
+    await envoyer("PATCH", "/api/reglages", { agence, sentiment, plafond: Number(plafond.replace(",", ".")), retention: Number(retention) });
     annoncer("Réglages enregistrés");
     await recharger();
   });
@@ -169,6 +172,7 @@ function General({ v, recharger }: { v: VueReglages; recharger: () => Promise<vo
           <Champ libelle="Nom de l'agence" valeur={agence} onChange={setAgence} maxLength={80} aide="Affiché sur les rapports partagés." />
           <Selection libelle="Conservation des textes" valeur={retention} onChange={setRetention} options={[["90", "90 jours"], ["180", "6 mois"], ["365", "1 an"], ["730", "2 ans"]]} aide="Ensuite les textes s'effacent, les mesures restent." />
         </div>
+        <Case libelle="Lire le ton des réponses" cochee={sentiment} onChange={setSentiment} aide="Un modèle économique relit les phrases qui nomment le client, huit réponses par appel, et compare leurs affirmations à son site. Environ 0,01 $ pour 200 réponses, compté dans les plafonds." />
         {enregistrer.erreur && <Avis type="erreur">{enregistrer.erreur}</Avis>}
         <div class="actions"><Bouton type="submit" variante="principal" enCours={enregistrer.enCours}>Enregistrer</Bouton></div>
       </Formulaire>
@@ -187,8 +191,9 @@ export function PageReglages() {
       <header class="entete"><h1>Réglages</h1></header>
       <Attendre ressource={ressource} lignes={10}>{(v) => (
         <div class="fiche">
-          <General key={JSON.stringify([v.agence, v.plafond, v.retention])} v={v} recharger={ressource.recharger} />
+          <General key={JSON.stringify([v.agence, v.plafond, v.retention, v.sentiment])} v={v} recharger={ressource.recharger} />
           {MOTEURS.map((m) => <FicheMoteur key={m + JSON.stringify(v.moteurs[m])} moteur={m} r={v.moteurs[m]} cle={v.cles[m]} recharger={ressource.recharger} />)}
+          <ReglagesGoogle />
         </div>
       )}</Attendre>
     </>

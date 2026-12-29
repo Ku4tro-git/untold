@@ -3,18 +3,21 @@ import type { Env } from "./env.ts";
 import {
   arreterTout, basePleine, choisirRelectures, cloturer, menage, noterRelecturesRatees, programmer, relire, reserver, traiter, type Paquet, type Tache,
 } from "./releves.ts";
+import { choisirClassement, classer } from "./classement.ts";
 import { arbitrer, choisirArbitrage } from "./jeu.ts";
 import { chargerReglages } from "./reglages.ts";
 import { repondre } from "./routeur.ts";
 import { ENTETES_API } from "./securite/entetes.ts";
+import { choisirSentiment, choisirVerification, lireSentiment, verifierAffirmations } from "./sentiment.ts";
 import { choisirTri, trier } from "./tri.ts";
 import { routesAgence } from "./routes/agence.ts";
 import { routesClients } from "./routes/clients.ts";
 import { routesCompte } from "./routes/compte.ts";
+import { routesGoogle } from "./routes/google.ts";
 import { routesJeu } from "./routes/jeu.ts";
 import { routesSuivi } from "./routes/suivi.ts";
 
-export const ROUTES = [...routesCompte, ...routesClients, ...routesSuivi, ...routesJeu, ...routesAgence];
+export const ROUTES = [...routesCompte, ...routesClients, ...routesSuivi, ...routesJeu, ...routesGoogle, ...routesAgence];
 
 /**
  * Point d'entrée interne, joignable seulement depuis ce Worker. Chaque question y est traitée dans
@@ -33,9 +36,18 @@ export class Releveur extends WorkerEntrypoint<Env> {
   async arbitrer(clientId: string): Promise<void> {
     await arbitrer(this.env.DB, clientId);
   }
+  async classer(site: { id: string; essai: number }): Promise<void> {
+    await classer(this.env, site, Date.now());
+  }
+  async lireSentiment(clientId: string): Promise<void> {
+    await lireSentiment(this.env, clientId, Date.now());
+  }
+  async verifierAffirmations(clientId: string): Promise<void> {
+    await verifierAffirmations(this.env, clientId, Date.now());
+  }
 }
 
-type Interne = { Releveur: Pick<Releveur, "traiter" | "relire" | "trier" | "arbitrer"> };
+type Interne = { Releveur: Pick<Releveur, "traiter" | "relire" | "trier" | "arbitrer" | "classer" | "lireSentiment" | "verifierAffirmations"> };
 
 export async function passage(env: Env, interne: Interne["Releveur"], maintenant: number): Promise<void> {
   // Une minute par nuit est réservée au ménage, même quand un relevé est en cours.
@@ -44,16 +56,21 @@ export async function passage(env: Env, interne: Interne["Releveur"], maintenant
   const octets = await cloturer(env.DB, maintenant);
   await programmer(env, maintenant);
   if (basePleine(env, octets)) return arreterTout(env.DB, maintenant);
+  await suivre("classement", await choisirClassement(env.DB), (site) => interne.classer(site));
   await suivre("tri", await choisirTri(env.DB), (clientId) => interne.trier(clientId));
   // Après le tri : un site dont les réponses viennent d'être lues est arbitré dans la même minute.
   await suivre("arbitrage", await choisirArbitrage(env.DB), (clientId) => interne.arbitrer(clientId));
   const parMoteur = Math.min(10, Math.max(1, Number(env.TACHES_PAR_MOTEUR) || 3));
-  const taches = await reserver(env, await chargerReglages(env.DB), maintenant, parMoteur);
+  const reglages = await chargerReglages(env.DB);
+  const taches = await reserver(env, reglages, maintenant, parMoteur);
   if (taches.length > 0) {
     await suivre("tache", taches, (tache) => interne.traiter(tache));
     await cloturer(env.DB, Date.now());
     return;
   }
+  // Le ton attend que les relevés soient finis : ils passent d'abord, dans le temps comme dans le budget.
+  await suivre("sentiment", await choisirSentiment(env, reglages, maintenant), (clientId) => interne.lireSentiment(clientId));
+  await suivre("affirmations", await choisirVerification(env, reglages, maintenant), (clientId) => interne.verifierAffirmations(clientId));
   const paquets = await choisirRelectures(env.DB, 15);
   await noterRelecturesRatees(env.DB, await suivre("relecture", paquets, (paquet) => interne.relire(paquet)));
 }

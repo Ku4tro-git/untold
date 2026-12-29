@@ -40,7 +40,9 @@ const servirApi = (banc: Banc): Server => createServer((demande, reponse) => {
       headers: Object.fromEntries(Object.entries(demande.headers).filter(([n, v]) => typeof v === "string" && !["host", "connection", "content-length"].includes(n))) as Record<string, string>,
       ...(!["GET", "OPTIONS"].includes(demande.method!) && { body: Buffer.concat(morceaux) }),
     } as never);
-    reponse.writeHead(recu.status, Object.fromEntries(recu.headers)).end(Buffer.from(await recu.arrayBuffer()));
+    // Le corps d'abord : coupé en route, il doit encore pouvoir donner une erreur 500.
+    const corps = Buffer.from(await recu.arrayBuffer());
+    reponse.writeHead(recu.status, Object.fromEntries(recu.headers)).end(corps);
   })().catch((e: unknown) => { console.error(e); reponse.writeHead(500).end(); });
 });
 
@@ -54,7 +56,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(DIST, "index.html"))) throw new Error("Lancez d'abord : npm run construire");
   const vide = process.argv.includes("--vide");
   console.log(vide ? "Préparation d'une installation neuve..." : "Préparation de neuf semaines de relevés fictifs, une vingtaine de secondes...");
-  const banc = await demarrer({ variables: { TACHES_PAR_MOTEUR: "10", INTERFACE: PAGE_LOCALE } });
+  const banc = await demarrer({ commeEnLigne: true, variables: { TACHES_PAR_MOTEUR: "10", INTERFACE: PAGE_LOCALE } });
   let entree = `installation/${CODE}`;
   if (vide) banc.repondreAvec(moteursFictifs(() => 1));
   else {

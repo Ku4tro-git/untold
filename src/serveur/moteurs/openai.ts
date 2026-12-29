@@ -37,7 +37,7 @@ export function poserRenvois(brut: string, annotations: unknown[], carnet: Carne
 export const openai: Moteur = {
   id: "chatgpt",
 
-  preparer({ question, lieu, reglage, cle }) {
+  preparer({ question, lieu, reglage, cle, forme }) {
     const outil: Objet = {
       type: "web_search",
       user_location: {
@@ -51,7 +51,8 @@ export const openai: Moteur = {
       corps: {
         model: reglage.modele,
         input: question,
-        max_output_tokens: 6000,
+        max_output_tokens: forme?.sortieMax ?? 6000,
+        ...(forme && { reasoning: { effort: "low" }, text: { format: { type: "json_schema", name: forme.nom, strict: true, schema: forme.schema } } }),
         // La réponse n'est pas conservée chez OpenAI après l'appel.
         store: false,
         ...(reglage.rechercheWeb && {

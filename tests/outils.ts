@@ -56,7 +56,7 @@ export type Banc = {
   fermer: () => Promise<void>;
 };
 
-export async function demarrer(options: { limites?: number; variables?: Record<string, string>; chemin?: string; port?: number } = {}): Promise<Banc> {
+export async function demarrer(options: { limites?: number; variables?: Record<string, string>; chemin?: string; port?: number; commeEnLigne?: boolean; sentiment?: boolean } = {}): Promise<Banc> {
   const appels: Appel[] = [];
   let moteur: FauxMoteur = () => ({ statut: 500, json: {} });
   const limite = options.limites ?? 100_000;
@@ -73,12 +73,13 @@ export async function demarrer(options: { limites?: number; variables?: Record<s
       SECRET_APPLICATION: "secret-de-test-assez-long-pour-passer-la-verification",
       CODE_INSTALLATION: CODE,
       OPENAI_API_KEY: "sk-test-openai-0123456789", GEMINI_API_KEY: "AIzaTestGemini0123456789", ANTHROPIC_API_KEY: "sk-ant-test-0123456789",
+      GOOGLE_CLIENT_ID: "client-test.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "secret-google-test-0123456789",
       ...options.variables,
     },
     outboundService: async (requete: { url: string; method: string; headers: unknown; text: () => Promise<string> }) => {
       const url = new URL(requete.url);
       const texte = requete.method === "POST" ? await requete.text() : "";
-      const appel: Appel = { hote: url.hostname, chemin: url.pathname, entetes: new Headers(requete.headers as HeadersInit), corps: texte ? JSON.parse(texte) : {} };
+      const appel: Appel = { hote: url.hostname, chemin: url.pathname, entetes: new Headers(requete.headers as HeadersInit), corps: !texte ? {} : /urlencoded/.test(new Headers(requete.headers as HeadersInit).get("content-type") ?? "") ? Object.fromEntries(new URLSearchParams(texte)) : JSON.parse(texte) };
       appels.push(appel);
       // Fuites de mots de passe : une seule est connue, celle de FUITE.
       if (url.hostname === "api.pwnedpasswords.com") return new ReponseMf(`${"0".repeat(35)}:4\r\n${sha1(FUITE).slice(5)}:9000`);
@@ -91,6 +92,13 @@ export async function demarrer(options: { limites?: number; variables?: Record<s
   for (const nom of readdirSync(`${RACINE}migrations`).sort()) {
     await db.batch(instructions(readFileSync(`${RACINE}migrations/${nom}`, "utf8")).map((sql) => db.prepare(sql)));
   }
+  // Les essais posent trois fois chaque question, et classent leurs questions eux-mêmes : la plupart comptent les appels un par un.
+  if (!options.commeEnLigne) {
+    await db.prepare("CREATE TRIGGER essais AFTER INSERT ON clients BEGIN UPDATE clients SET repetitions = 3, a_classer = 0 WHERE id = NEW.id; END").run();
+    await db.prepare("CREATE TRIGGER essais_classement AFTER UPDATE OF a_classer ON clients WHEN NEW.a_classer = 1 BEGIN UPDATE clients SET a_classer = 0 WHERE id = NEW.id; END").run();
+  }
+  // La lecture du ton part d'elle-même après chaque relevé : seuls ses propres essais la laissent faire.
+  if (!options.sentiment) await db.prepare("INSERT INTO reglages (cle, valeur) VALUES ('sentiment_pause', '9000000000000')").run();
   return {
     page: options.variables?.INTERFACE || PAGE, mf, db, appels,
     repondreAvec: (m) => { moteur = m; },

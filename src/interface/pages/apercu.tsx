@@ -2,23 +2,26 @@
 
 import { useMemo, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { FICHES, MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
-import type { Bilan, LigneClient, Periode, Pointage } from "../../commun/types.ts";
+import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
+import type { Bilan, LigneClient, Periode, Pointage, RepereAction } from "../../commun/types.ts";
 import { useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Dialogue, useAnnonce, useTitre } from "../composants/base.tsx";
 import { aller, EnteteSite, useSession } from "../composants/cadre.tsx";
+import { avecLogos, NomMoteur } from "../composants/moteur.tsx";
 import { LancerReleve, Progression, useAvancement } from "../composants/releve.tsx";
 import { Trace } from "../composants/trace.tsx";
 import { Signal } from "../composants/traits.tsx";
 import { exporter } from "../export.ts";
+import { reference, type Reference } from "../textes.ts";
 import { BarreFiltres, ChoixMarques, Coupure, retenir, useComparees, useFiltres, useSite } from "../filtres.tsx";
 import { compter, dateCourte, dateLongue, decimal, fourchette, nombre, taux, typo } from "../format.ts";
 import { enjeux, raconterManche } from "../jeu.ts";
+import { intitulerAction } from "../plan.ts";
 import { Lien } from "../routeur.tsx";
 import { questionsSansClient, resumer } from "../synthese.ts";
 import { HorsFiche } from "./concurrents.tsx";
 import { Partages } from "./fiche.tsx";
-import { Depouillement, EcartApplication, Evolution, Incomplet, lire, Mouvements, SourcesCitees, Variation } from "./pointage.tsx";
+import { Depouillement, EcartApplication, Evolution, FaceAFace, Incomplet, lire, Mouvements, nommerPeriode, ParCategorie, PartsDeVoix, SourcesCitees, Variation } from "./pointage.tsx";
 
 /** Quatre ou cinq phrases, puis la question qu'elles posent. */
 function Synthese({ p, periode, avecSite }: { p: Pointage; periode: Periode; avecSite: boolean }) {
@@ -34,7 +37,7 @@ function Synthese({ p, periode, avecSite }: { p: Pointage; periode: Periode; ave
   return (
     <section class="synthese">
       <h2 class="invisible">Synthèse</h2>
-      <p>{resumer(p, periode, avecSite).join(" ")}</p>
+      <p>{avecLogos(resumer(p, periode, avecSite).join(" "))}</p>
       {sans.length > 0 && sans.length < p.questions.length && (
         <p>{sans.length === 1 ? "Une question reste" : `${nombre(sans.length)} questions restent`} sans aucune réponse qui nomme {nom}. <button type="button" class="lien" onClick={voir}>{sans.length === 1 ? "Lire ses réponses" : "Voir ces questions"}</button></p>
       )}
@@ -61,7 +64,7 @@ function EtatDuTerrain({ site }: { site: LigneClient }) {
 }
 
 /** Le bilan : une mesure par ligne, un moteur par colonne. La première ligne porte la mesure principale. */
-function TableauBilan({ p, periode, avecSite }: { p: Pointage; periode: Periode; avecSite: boolean }) {
+function TableauBilan({ p, contre, avecSite }: { p: Pointage; contre: Reference; avecSite: boolean }) {
   const { total, comparaison, parMoteur } = p;
   const moteurs = MOTEURS.filter((m) => parMoteur[m]);
   const plusieurs = moteurs.length > 1;
@@ -74,14 +77,14 @@ function TableauBilan({ p, periode, avecSite }: { p: Pointage; periode: Periode;
     </tr>
   );
   const variation = (sens: "nomme" | "cite", n: number): ComponentChildren => n > 0 && (
-    <><Variation ecart={comparaison?.[sens]} partielle={comparaison?.partielle ?? false} periode={periode} /><span>Marge d'erreur : {fourchette(total[sens], n)}</span></>
+    <><Variation ecart={comparaison?.[sens]} partielle={comparaison?.partielle ?? false} contre={contre} /><span>Marge d'erreur : {fourchette(total[sens], n)}</span></>
   );
   const suivies = p.marques.length > 1;
   return (
     <section class="bloc feuille">
       <h2 class="invisible">Bilan par moteur</h2>
       <table class="pointage bilan" style={{ "--moteurs": moteurs.length }}>
-        <thead><tr><td />{moteurs.map((m) => <th key={m} scope="col">{FICHES[m].nom}</th>)}{plusieurs && <th class="total" scope="col">Total</th>}</tr></thead>
+        <thead><tr><td />{moteurs.map((m) => <th key={m} scope="col"><NomMoteur moteur={m} /></th>)}{plusieurs && <th class="total" scope="col">Total</th>}</tr></thead>
         <tbody class="totaux">
           {ligne("nomme", <><Signal sens="nomme" />Nomment {p.client.nom}</>, variation("nomme", total.n), (b) => part(b.nomme, b.n))}
           {ligne("cite", <><Signal sens="cite" />Citent son site</>, avecSite ? variation("cite", total.citables) : <span>Aucun site n'est enregistré dans la fiche</span>, (b) => (avecSite ? part(b.cite, b.citables) : <span>n. d.</span>))}
@@ -94,7 +97,7 @@ function TableauBilan({ p, periode, avecSite }: { p: Pointage; periode: Periode;
   );
 }
 
-/** Présence du client thème par thème, chez chaque moteur. Toucher un thème filtre toute la page. */
+/** Présence du client catégorie par catégorie, chez chaque moteur. Toucher une catégorie filtre toute la page. */
 function ParTheme({ p, themes, filtrer }: { p: Pointage; themes: string[]; filtrer: (theme: string) => void }) {
   const moteurs = MOTEURS.filter((m) => p.parMoteur[m]);
   const compte = (theme: string, m: MoteurId | null): { k: number; n: number } => p.questions.filter((q) => (q.theme ?? "") === theme)
@@ -103,12 +106,12 @@ function ParTheme({ p, themes, filtrer }: { p: Pointage; themes: string[]; filtr
   if (presents.length < 2) return null;
   return (
     <section class="bloc">
-      <h2>Présence par thème</h2>
+      <h2>Par catégorie, chez chaque fournisseur</h2>
       <table class="matrice" style={{ "--colonnes": moteurs.length + 1 }}>
-        <thead><tr><th scope="col">Thème</th>{moteurs.map((m) => <th scope="col" class="droite" key={m}>{FICHES[m].nom}</th>)}<th scope="col" class="droite">Total</th></tr></thead>
+        <thead><tr><th scope="col">Catégorie</th>{moteurs.map((m) => <th scope="col" class="droite" key={m}><NomMoteur moteur={m} /></th>)}<th scope="col" class="droite">Total</th></tr></thead>
         <tbody>{presents.map((theme) => (
           <tr key={theme}>
-            <th scope="row"><button type="button" class="lien" onClick={() => filtrer(theme)}>{theme || "Sans thème"}</button></th>
+            <th scope="row"><button type="button" class="lien" onClick={() => filtrer(theme)}>{theme || "En cours de classement"}</button></th>
             {[...moteurs, null].map((m) => {
               const { k, n } = compte(theme, m);
               return <td key={m ?? "total"} class={`droite ${m === null ? "haute" : ""} ${k === 0 ? "nulle" : ""}`} title={`${k} sur ${n}`}>{taux(k, n)}</td>;
@@ -131,6 +134,8 @@ export function PageApercu({ id }: { id: string }) {
   const comparees = agence ? choisies : "suivies";
   const [dialogue, setDialogue] = useState<"releve" | "partage" | null>(null);
   const ressource = useDonnees<Pointage>(`/api/clients/${id}/pointage?${adresse}`, true);
+  // Un compte client ne voit ni les missions ni le plan : la courbe reste sans repère.
+  const reperes = useDonnees<RepereAction[]>(agence ? `/api/clients/${id}/reperes` : null, true);
   const annoncer = useAnnonce();
   const avancement = useAvancement(id, () => {
     void ressource.recharger();
@@ -144,6 +149,7 @@ export function PageApercu({ id }: { id: string }) {
   const dernier = useMemo(() => ressource.donnees?.releve ?? ressource.donnees?.releves.find((r) => r.statut !== "encours"), [ressource.donnees]);
   const suite = site?.prochain ? `prochain le ${dateCourte(site.prochain)}` : site?.statut === "pause" ? "suivi en pause" : "relevés à la demande";
   const avecSite = site?.domaine != null;
+  const filtrer = (theme: string): void => { changer({ theme }); scrollTo({ top: 0 }); };
   const onglet = (page: string): string => `/clients/${id}/${page}`;
   return (
     <>
@@ -154,7 +160,7 @@ export function PageApercu({ id }: { id: string }) {
         {agence && <Bouton variante={dernier || !ressource.donnees ? "secondaire" : "principal"} disabled={enCours} onClick={() => setDialogue("releve")}>{enCours ? "Relevé en cours" : "Lancer un relevé"}</Bouton>}
       </EnteteSite>
       {avancement.donnees && <Progression a={avancement.donnees} id={id} affiche={ressource.donnees?.releve?.id} agence={agence} recharger={() => void avancement.recharger()} />}
-      <BarreFiltres site={id} filtres={filtres} changer={changer} />
+      <BarreFiltres site={id} filtres={filtres} changer={changer} comparable />
       {telecharger.erreur && <Avis type="erreur">{telecharger.erreur}</Avis>}
       <Attendre ressource={ressource} lignes={8}>{(p) => {
         if (p.total.n === 0) {
@@ -180,15 +186,18 @@ export function PageApercu({ id }: { id: string }) {
               <Synthese p={p} periode={filtres.periode} avecSite={avecSite} />
             </div>
             {p.mouvements.length > 0 && <Mouvements p={p} lier />}
-            <TableauBilan p={p} periode={filtres.periode} avecSite={avecSite} />
-            <Evolution p={p} comparees={comparees} />
+            <TableauBilan p={p} contre={reference(filtres.periode, p.enFace)} avecSite={avecSite} />
+            <FaceAFace p={p} periode={nommerPeriode(p, filtres.periode)} />
+            <Evolution p={p} comparees={comparees} {...(reperes.donnees && { reperes: reperes.donnees.map((r) => ({ le: r.le, titre: r.cle ? intitulerAction(r.cle) : `Mission : ${typo(r.titre ?? "")}` })) })} />
+            <PartsDeVoix p={p} />
+            <ParCategorie p={p} {...(filtres.theme === null && { filtrer })} />
             <section class="bloc">
               <header class="sous-entete"><h2>Qui est nommé</h2>{agence && <ChoixMarques valeur={comparees} onChange={setComparees} />}</header>
               <Depouillement marques={premieres} n={n} />
               {agence && comparees === "suivies" && <HorsFiche p={p} />}
               <Lien class="lien" vers={onglet("concurrents")}>Comparer les marques</Lien>
             </section>
-            {filtres.theme === null && <ParTheme p={p} themes={site?.themes ?? []} filtrer={(theme) => { changer({ theme }); scrollTo({ top: 0 }); }} />}
+            {filtres.theme === null && <ParTheme p={p} themes={site?.themes ?? []} filtrer={filtrer} />}
             <div class="duo">
               <SourcesCitees p={p}><Lien class="lien" vers={onglet("sources")}>Voir toutes les sources</Lien></SourcesCitees>
               <EcartApplication p={p} />

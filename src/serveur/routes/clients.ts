@@ -5,6 +5,7 @@ import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
 import type { Compte, FicheClient, LigneClient, Manche, Partage, ResumeJeu, StatutReleve } from "../../commun/types.ts";
 import { lireSite } from "../../commun/urls.ts";
 import { versMarque, type LigneMarque } from "../analyse.ts";
+import { DEMANDER_CLASSEMENT } from "../classement.ts";
 import { DEMANDER_ARBITRAGE } from "../jeu.ts";
 import { interdit, introuvable, Refus } from "../refus.ts";
 import { chargerReglages, estimations } from "../reglages.ts";
@@ -121,9 +122,11 @@ const demanderRelecture = (db: D1Database, clientId: string): D1PreparedStatemen
   db.prepare("UPDATE reponses SET echecs_relecture = 0 WHERE client_id = ?1 AND echecs_relecture > 0").bind(clientId),
 ];
 
+/** Des questions sans catégorie seront rangées au prochain passage. */
+const classerBientot = (db: D1Database, clientId: string): D1PreparedStatement => db.prepare(`UPDATE clients SET ${DEMANDER_CLASSEMENT} WHERE id = ?1`).bind(clientId);
 const marquerNouveau = (db: D1Database, clientId: string): D1PreparedStatement =>
   db.prepare("UPDATE clients SET version_donnees = version_donnees + 1 WHERE id = ?1").bind(clientId);
-/** Une question retirée, remise ou rangée sous un autre thème change aussi ce que l'arbitrage lit. */
+/** Une question retirée, remise ou rangée dans une autre catégorie change aussi ce que l'arbitrage lit. */
 const arbitrerDeNouveau = (db: D1Database, clientId: string): D1PreparedStatement =>
   db.prepare(`UPDATE clients SET version_donnees = version_donnees + 1, ${DEMANDER_ARBITRAGE} WHERE id = ?1`).bind(clientId);
 
@@ -167,12 +170,13 @@ export const routesClients: Route[] = [
            EXISTS (SELECT 1 FROM releves e WHERE e.client_id = c.id AND e.statut = 'encours') AS en_cours,
            (SELECT CASE WHEN statut = 'termine' AND recues < 0.9 * prevues THEN 'echecs' ELSE motif END
             FROM releves WHERE client_id = c.id ORDER BY cree_le DESC LIMIT 1) AS alerte,
+           EXISTS (SELECT 1 FROM google_liens g JOIN google_connexion x WHERE g.client_id = c.id) AS google,
            r.id AS releve, r.cree_le, r.termine_le, r.statut AS releve_statut, r.motif, r.origine, r.prevues, r.recues
          FROM clients c JOIN projets j ON j.id = c.projet_id LEFT JOIN releves r ON r.id = (
            SELECT id FROM releves WHERE client_id = c.id AND recues > 0 ORDER BY statut = 'encours', recues < 0.5 * prevues, cree_le DESC LIMIT 1)
          WHERE ?1 = 0 OR c.projet_id = ?2 ORDER BY j.nom COLLATE NOCASE, j.id, c.cree_le, c.id`,
       ).bind(session.role === "client" ? 1 : 0, session.projetId).all<{
-        id: string; nom: string; projet_id: string; projet: string; domaine: string | null; themes: string; statut: "actif" | "pause"; prochain_releve: number | null; questions: number; en_cours: number; alerte: string | null;
+        id: string; nom: string; projet_id: string; projet: string; domaine: string | null; themes: string; statut: "actif" | "pause"; prochain_releve: number | null; questions: number; en_cours: number; alerte: string | null; google: number;
         releve: string | null; cree_le: number; termine_le: number | null; releve_statut: StatutReleve; motif: string | null; origine: "planifie" | "manuel"; prevues: number; recues: number;
       }>();
       const interne = session.role !== "client";
@@ -201,7 +205,7 @@ export const routesClients: Route[] = [
         alerte: interne && l.alerte !== "annule" ? l.alerte : null,
         dernier: l.releve ? { id: l.releve, cree: l.cree_le, termine: l.termine_le, statut: l.releve_statut, motif: interne ? l.motif : null, origine: l.origine, prevues: l.prevues, recues: l.recues } : null,
         moteurs: Object.fromEntries(comptes.filter((k) => k.client_id === l.id).map(({ moteur, n, nomme, cite }) => [moteur, { n, nomme, cite }])),
-        jeu: jeuDe.get(l.id) ?? null,
+        jeu: jeuDe.get(l.id) ?? null, google: l.google === 1,
       }));
     },
   }),
@@ -224,7 +228,7 @@ export const routesClients: Route[] = [
       const projetId = corps.projetId ?? identifiant();
       await db.batch([
         ...(corps.projetId ? [] : [db.prepare("INSERT INTO projets (id, nom, cree_le) VALUES (?1, ?2, ?3)").bind(projetId, corps.nom, maintenant)]),
-        db.prepare("INSERT INTO clients (id, nom, ville, prochain_releve, cree_le, projet_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+        db.prepare("INSERT INTO clients (id, nom, ville, prochain_releve, cree_le, projet_id, repetitions, a_classer) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, 1)")
           .bind(id, corps.nom, corps.ville, prochainReleve(rythme, maintenant), maintenant, projetId),
         insererMarque(db, id, true, { nom: corps.nom, variantes: [], domaines: corps.domaines, casse: false }, maintenant),
         insererConcurrents(db, id, sansDoublon(corps.concurrents).filter((nom) => nom.toLowerCase() !== corps.nom.toLowerCase()), maintenant + 1),
@@ -382,7 +386,7 @@ export const routesClients: Route[] = [
     acces: AGENCE, tailleMax: 65_536,
     corps: objet({
       textes: { nom: "Questions", lire: liste(texte(8, 400), 1, QUESTIONS_MAX) },
-      theme: { nom: "Thème", lire: nullable(texte(1, 60)) },
+      theme: { nom: "Catégorie", lire: nullable(texte(1, 60)) },
     }),
     async agir({ db, param, corps, maintenant }) {
       const id = param("clientId");
@@ -392,14 +396,14 @@ export const routesClients: Route[] = [
       const connues = new Set(results.map((r) => r.texte.toLowerCase()));
       const nouvelles = sansDoublon(corps.textes).filter((t) => !connues.has(t.toLowerCase()));
       if (results.length + nouvelles.length > QUESTIONS_MAX) throw new Refus(409, "limite", `${QUESTIONS_MAX} questions au maximum par client.`);
-      if (nouvelles.length > 0) await db.batch([insererQuestions(db, id, nouvelles, corps.theme, maintenant), marquerNouveau(db, id)]);
+      if (nouvelles.length > 0) await db.batch([insererQuestions(db, id, nouvelles, corps.theme, maintenant), marquerNouveau(db, id), ...(corps.theme === null ? [classerBientot(db, id)] : [])]);
       return { ajoutees: nouvelles.length };
     },
   }),
   route("PATCH", "/api/clients/:clientId/questions/:questionId", {
     acces: AGENCE,
     corps: objet({
-      theme: { nom: "Thème", lire: nullable(texte(1, 60)), facultatif: true },
+      theme: { nom: "Catégorie", lire: nullable(texte(1, 60)), facultatif: true },
       active: { nom: "Suivie", lire: booleen, facultatif: true },
     }),
     async agir({ db, param, corps }) {
@@ -409,7 +413,7 @@ export const routesClients: Route[] = [
       ).bind(param("clientId"), param("questionId"), corps.active === undefined ? null : corps.active ? 1 : 0, corps.theme === undefined ? 0 : 1, corps.theme ?? null).run();
       if (meta.changes !== 1) throw introuvable();
       // L'arbitrage relirait des milliers de lignes pour écrire la même chose : ce réglage ne joue qu'au prochain relevé.
-      await marquerNouveau(db, param("clientId")).run();
+      await db.batch([marquerNouveau(db, param("clientId")), ...(corps.theme === null ? [classerBientot(db, param("clientId"))] : [])]);
     },
   }),
   route("DELETE", "/api/clients/:clientId/questions/:questionId", {

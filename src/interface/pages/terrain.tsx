@@ -8,6 +8,7 @@ import type { CaseTerrain, DetailQuestion, Manche, VueTerrain, VueTrophees } fro
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Dialogue, Formulaire, Selection, useAnnonce, useTitre } from "../composants/base.tsx";
 import { aller, EnteteSite, useSession } from "../composants/cadre.tsx";
+import { avecLogos, NomMoteur } from "../composants/moteur.tsx";
 import { casesChangees, estFace, Pion, Plateau, POSITIONS, REGLES } from "../composants/plateau.tsx";
 import { surligner } from "../composants/texte.tsx";
 import { Trace } from "../composants/trace.tsx";
@@ -136,7 +137,7 @@ function DetailCase({ v, c, agence, fermer }: { v: VueTerrain; c: CaseTerrain; a
     libre: "Aucune marque suivie ne s'impose : la place est à prendre.",
   };
   return (
-    <Dialogue titre={`${POSITIONS[position]}, chez ${nom}`} onFermer={fermer}>
+    <Dialogue titre={avecLogos(`${POSITIONS[position]}, chez ${nom}`)} onFermer={fermer}>
       <p class="question-visee">{typo(question.texte)}</p>
       <p>{constat[position]}{autres.length > 0 && ` ${enumerer(autres)} ${autres.length < 2 ? "passe" : "passent"} aussi la moitié.`}</p>
       <div class="face-a-face">
@@ -156,7 +157,7 @@ function DetailCase({ v, c, agence, fermer }: { v: VueTerrain; c: CaseTerrain; a
       <div class="actions">
         {agence && aTravailler && !mission && <Bouton variante="principal" onClick={() => { retenir(`piste:${v.client.id}`, `question:${c.question}`); fermer(); aller(`/clients/${v.client.id}/missions`); }}>En faire une mission</Bouton>}
         {agence && mission && <Lien class="lien" vers={`/clients/${v.client.id}/missions`} onClick={fermer}>{mission.statut === "en_cours" ? "Une mission est en cours" : "Une mission est en cours de mesure"}</Lien>}
-        <Lien class="lien" vers={`/clients/${v.client.id}/questions/${c.question}`} onClick={() => { retenir(`moteur:${c.question}`, c.moteur); fermer(); }}>Lire les réponses</Lien>
+        <Lien class="lien" vers={`/clients/${v.client.id}/questions/${c.question}`} onClick={fermer}>Lire les réponses</Lien>
       </div>
     </Dialogue>
   );
@@ -174,7 +175,7 @@ function Marque({ v, recul, neuf, revoir, children }: { v: VueTerrain; recul: bo
       <div class="compte">
         <p class="grand-compte"><strong>{nombre(manche.tenues)}</strong> {manche.tenues < 2 ? "case acquise" : "cases acquises"} sur {nombre(manche.cases)}</p>
         <p>{phrasePalier(manche)}</p>
-        <ul class="branches">{MOTEURS.flatMap((m) => (actuelle[m] ? [<li key={m}>{FICHES[m].nom}<span>{actuelle[m].tenues} sur {actuelle[m].cases}</span></li>] : []))}</ul>
+        <ul class="branches">{MOTEURS.flatMap((m) => (actuelle[m] ? [<li key={m}><NomMoteur moteur={m} /><span>{actuelle[m].tenues} sur {actuelle[m].cases}</span></li>] : []))}</ul>
       </div>
       <div class="nouvelles">
         <h2>{neuf ? "Nouveau relevé" : "Dernier relevé"}</h2>
@@ -245,7 +246,7 @@ function Contenu({ v, agence, recharger }: { v: VueTerrain; agence: boolean; rec
       <section class="bloc" ref={plateau}>
         <header class="sous-entete">
           <h2>Qui tient quoi</h2>
-          {themes.length > 1 && <Selection discret libelle="Thème" valeur={theme === null ? "*" : `=${theme}`} onChange={(t) => { setAttend(false); changer({ theme: t === "*" ? null : t.slice(1) }); }} options={[["*", "Tous les thèmes"], ...themes.map((t): [string, string] => [`=${t}`, t || "Sans thème"])]} />}
+          {themes.length > 1 && <Selection discret libelle="Catégorie" valeur={theme === null ? "*" : `=${theme}`} onChange={(t) => { setAttend(false); changer({ theme: t === "*" ? null : t.slice(1) }); }} options={[["*", "Toutes les catégories"], ...themes.map((t): [string, string] => [`=${t}`, t || "En cours de classement"])]} />}
           {rivaux.length > 0 && <Selection discret libelle="Face à" valeur={face} onChange={(f) => { setAttend(false); setFace(f); }} options={[["", "Face à tous"], ...rivaux.map((m): [string, string] => [m.id, `Face à ${m.nom}`])]} />}
         </header>
         <ul class="legende-terrain">{REGLES.map(([position]) => <li key={position}><Pion position={position} />{position === "adverse" ? "Prise par un concurrent" : POSITIONS[position]}</li>)}</ul>

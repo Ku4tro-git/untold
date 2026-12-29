@@ -3,13 +3,25 @@
 import type { Frequence } from "./calendrier.ts";
 import type { GenreMission, GenreTrophee, StatutMission } from "./jeu.ts";
 import type { MoteurId, ReglageMoteur } from "./moteurs.ts";
+import type { Motif, Ton } from "./sentiment.ts";
 
 export type Role = "admin" | "membre" | "client";
-export type Periode = "dernier" | "30" | "90" | "365";
 export const PERIODES = ["dernier", "30", "90", "365"] as const;
-export type FiltreMoteur = "tous" | MoteurId;
-/** Filtres communs à tous les onglets. `theme` : nul pour tous, vide pour les questions sans thème. */
-export type Filtres = { periode: Periode; moteur: FiltreMoteur; theme: string | null };
+export type PeriodeToute = (typeof PERIODES)[number];
+/** Du premier au dernier relevé choisi, par leurs identifiants. Deux fois le même : ce relevé seul. */
+export type Plage = `${string}~${string}`;
+export type Periode = PeriodeToute | Plage;
+/** "tous", ou un ou deux moteurs séparés par une virgule, dans l'ordre de MOTEURS. */
+export type FiltreMoteur = string;
+/**
+ * Filtres communs à tous les onglets. `theme` : la catégorie, nulle pour toutes, vide pour les questions pas encore
+ * classées. `comparer` : les relevés mis en face, ou nul pour ceux qui précèdent.
+ */
+export type Filtres = { periode: Periode; moteur: FiltreMoteur; theme: string | null; comparer: Plage | null };
+export const lirePlage = (valeur: string): [string, string] | null => {
+  const lue = /^([A-Za-z0-9_-]{1,64})~([A-Za-z0-9_-]{1,64})$/.exec(valeur);
+  return lue ? [lue[1]!, lue[2]!] : null;
+};
 
 export type Moi = {
   nom: string; email: string | null; role: Role; clientId: string | null; restreinte: boolean;
@@ -38,7 +50,7 @@ export type LigneClient = {
   id: string; nom: string; projet: Projet;
   /** Premier domaine de la marque du client : c'est lui qui distingue deux sites d'un même projet. */
   domaine: string | null;
-  /** Thèmes des questions, pour le filtre commun aux onglets. */
+  /** Catégories des questions, pour le filtre commun aux onglets. */
   themes: string[];
   statut: "actif" | "pause"; prochain: number | null; questions: number;
   dernier: Releve | null; enCours: boolean; moteurs: Partial<Record<MoteurId, Compte>>;
@@ -46,6 +58,8 @@ export type LigneClient = {
   alerte: string | null;
   /** Où en est le terrain. Nul avant la première manche, et pour un compte client quand l'agence ne le lui montre pas. */
   jeu: ResumeJeu | null;
+  /** Vrai quand ce site est relié à Search Console ou à Analytics : un compte client voit alors l'onglet Performance. */
+  google: boolean;
 };
 
 /** De 1 à 5 : la teinte d'un concurrent suivi dans les graphiques. Nulle pour le client et à partir du sixième concurrent. */
@@ -99,10 +113,29 @@ export type VueGeo = {
   enCours: boolean;
 };
 
-/** Une marque de la fiche. `themes` : réponses qui la nomment, thème par thème (clé vide : questions sans thème). */
+/** Une marque de la fiche. `themes` : réponses qui la nomment, catégorie par catégorie (clé vide : questions pas encore classées). */
 export type MarqueMesuree = {
   id: string; nom: string; estClient: boolean; couleur: Couleur; n: number; rang: number | null;
   premier: number; moteurs: Record<MoteurId, number>; themes: Record<string, number>;
+};
+
+/** Par catégorie : réponses reçues, celles qui nomment le client, celles qui nomment au moins un concurrent suivi.
+ *  `sansSource` : celles qui ne citent aucun site, parmi les `citables`, seules à avoir pu en citer un. */
+export type LigneCategorie = { theme: string; n: number; client: number; concurrents: number; citables: number; sansSource: number };
+
+/** Un relevé dans la liste des dates à choisir. */
+export type DateReleve = Pick<Releve, "id" | "cree" | "prevues" | "recues">;
+
+/** Les questions dont le client est absent, et où au moins un concurrent suivi est nommé. */
+export type VueEcart = {
+  client: { id: string; nom: string };
+  depuis: number | null;
+  /** Questions qui ont reçu au moins une réponse. */
+  mesurees: number;
+  moteurs: MoteurId[];
+  concurrents: Array<{ id: string; nom: string }>;
+  /** `n` : réponses par moteur. `nommes` : par concurrent, réponses de chaque moteur qui le nomment. */
+  lignes: Array<{ id: string; texte: string; theme: string | null; n: Partial<Record<MoteurId, number>>; nommes: Record<string, Partial<Record<MoteurId, number>>> }>;
 };
 
 export type Pointage = {
@@ -114,6 +147,9 @@ export type Pointage = {
   releves: Releve[];
   total: Bilan;
   comparaison: Comparaison | null;
+  /** Les relevés choisis pour la comparaison : date du premier et du dernier, réponses reçues, et réponses qui nomment chaque marque suivie. Nul sans choix. */
+  enFace: { du: number; au: number; n: number; marques: Record<string, number> } | null;
+  categories: LigneCategorie[];
   parMoteur: Partial<Record<MoteurId, Bilan>>;
   questions: Array<{ id: string; texte: string; theme: string | null; active: boolean; cases: Partial<Record<MoteurId, Case>> }>;
   mouvements: Mouvement[];
@@ -131,6 +167,10 @@ export type LigneSource = Comptage & {
   domaine: string;
   /** Réponses qui le citaient sur la période d'avant. Nul sans période d'avant, ou quand la liste d'avant ne va pas jusqu'à lui. */
   avant: number | null;
+  /** Réponses qui le citent et nomment le client. */
+  nomme: number;
+  /** La catégorie où il est le plus souvent cité : `n` réponses sur les `sur` qu'elle a reçues avec une recherche web. Nom vide : pas encore classée. Nulle quand il n'est jamais cité. */
+  theme: { nom: string; n: number; sur: number } | null;
   marque: { id: string; nom: string; estClient: boolean } | null;
 };
 export type LignePage = Comptage & { url: string; titre: string; domaine: string; marque: LigneSource["marque"] };
@@ -182,6 +222,71 @@ export type VueVerbatims = {
   n: number;
   phrases: Array<{ id: string; question: string; texte: string; moteur: MoteurId; extrait: string; rang: number | null; cite: boolean; cree: number; releve: string | null }>;
 };
+
+/** Le ton des réponses qui nomment le client. */
+export type ComptesTon = Record<Ton, number>;
+export type VueSentiment = {
+  client: { id: string; nom: string };
+  depuis: number | null;
+  /** Réponses qui nomment le client, dont celles qui restent à lire, et celles de Gemini appuyées sur Google, jamais lues. */
+  n: number; attente: number; exclues: number;
+  moteurs: Partial<Record<MoteurId, ComptesTon>>;
+  avant: ComptesTon;
+/** Thèmes des éloges, puis des critiques et réserves. `mots` : tirés des réponses, jamais écrits par le modèle. */
+  eloges: Array<{ motif: Motif; n: number; mots: string[] }>;
+  reproches: Array<{ motif: Motif; n: number; mots: string[] }>;
+  /** Les critiques, puis les réserves, les plus récentes d'abord. */
+  phrases: Array<{ id: string; question: string; texte: string; moteur: MoteurId; ton: "negatif" | "reserve"; motif: Motif; phrase: string; cree: number; releve: string | null }>;
+  /** Pourquoi la lecture n'avance pas. */
+  arret: "coupee" | "sans_cle" | "plafond" | null;
+};
+
+/** Ce que les réponses affirment et que le site du client contredit, sur 90 jours. */
+export type VueAffirmations = {
+  client: { id: string; nom: string };
+  /** Réponses lues, phrases comparées au site, phrases qui attendent. */
+  n: number; verifiees: number; attente: number;
+  site: { domaine: string; lu: number; pages: string[]; passages: number } | null;
+  /** `phrase` : la plus récente. `preuve` : le passage du site, à l'adresse `url`. `autres` : formulations différentes de la même erreur. */
+  lignes: Array<{
+    id: string; phrase: string; preuve: string; url: string; ecartee: boolean; vu: number; question: { id: string; texte: string }; releve: string | null;
+    k: number; moteurs: MoteurId[]; autres: number;
+  }>;
+};
+
+export const AXES = ["acces", "contenu", "presence", "reputation"] as const;
+export type Axe = (typeof AXES)[number];
+export type Impact = "fort" | "moyen" | "faible";
+export const STATUTS_ACTION = ["a_faire", "en_cours", "faite", "ecartee"] as const;
+export type StatutAction = (typeof STATUTS_ACTION)[number];
+/** Une recommandation, tirée des dernières mesures par une règle fixe. Les phrases s'écrivent dans l'interface. */
+export type Recommandation = {
+  /** "règle:sujet". Le sujet est un moteur, une catégorie, un genre de site ou un motif. */
+  cle: string; axe: Axe; sujet: string; impact: Impact;
+  /** Réponses, questions ou pages en cause, sur combien. */
+  k: number; n: number;
+  /** Ce qu'il faut nommer : robots, sites, recherches ou phrase. */
+  noms: string[];
+  /** Date de la mesure la plus récente qui la justifie. */
+  vu: number;
+  /** Pistes de l'onglet Missions qui y répondent. */
+  genre: GenreMission | null; cibles: string[];
+};
+/** Ce que l'agence a noté sur une action. `etapes` : rangs des étapes cochées. */
+export type SuiviAction = { statut: StatutAction; responsable: { id: string; nom: string } | null; echeance: number | null; etapes: number[]; note: string | null; par: string | null; le: number };
+export type LignePlan = Omit<Recommandation, "cibles"> & { pistes: number; missions: number; suivi: SuiviAction | null };
+export type VuePlan = {
+  client: { id: string; nom: string; domaine: string | null };
+  /** Date du dernier relevé pris en compte. */
+  releve: number | null;
+  prochain: number | null;
+  equipe: Array<{ id: string; nom: string }>;
+  lignes: LignePlan[];
+  /** Actions faites que plus aucune mesure ne justifie. */
+  reglees: Array<{ cle: string; par: string | null; le: number }>;
+};
+/** Une action terminée, à poser sur la courbe. `cle` pour une action du plan, `titre` pour une mission. */
+export type RepereAction = { le: number; cle: string | null; titre: string | null };
 
 /** Ce que le site laisse lire aux robots des trois moteurs. */
 export type ControleAcces = {
@@ -237,7 +342,7 @@ export type LigneExport = {
 export type Partage = { id: string; cree: number; expire: number; par: string; vue: number | null };
 
 export type VueReglages = {
-  agence: string; plafond: number; retention: number;
+  agence: string; plafond: number; retention: number; sentiment: boolean;
   moteurs: Record<MoteurId, ReglageMoteur>;
   cles: Record<MoteurId, boolean>;
   base: { octets: number; maximum: number; reponses: number };
@@ -377,3 +482,58 @@ export type PriseEnMain = {
   /** Premier site, pour y mener. */
   site: string | null;
 };
+
+// Performance : ce que Google sait des visites venues des IA
+
+export type AssistantId = "chatgpt" | "gemini" | "claude" | "perplexity" | "copilot" | "deepseek" | "grok" | "mistral" | "autres";
+
+/** Search Console, réduite à ce que l'onglet montre. */
+export type LectureGsc = {
+  /** Affichages et clics dans les réponses d'IA de Google (AI Overviews et AI Mode réunis), jour par jour. */
+  jours: Array<[jour: string, affichages: number, clics: number]>;
+  /** Nul quand la période d'avant commence avant les premiers chiffres de Google. */
+  avant: { affichages: number; clics: number } | null;
+  /** Tous les clics venus de la recherche Google, IA comprise. */
+  recherche: number;
+  pages: Array<[url: string, affichages: number, clics: number]>;
+};
+export type Trafic = { visites: number; engagees: number; conversions: number; revenu: number };
+export type LectureGa4 = {
+  jours: Array<[jour: string, visites: number]>;
+  assistants: Array<Trafic & { id: AssistantId; avant: number }>;
+  avant: Trafic;
+  /** Toutes les visites du site, IA comprise. */
+  site: Trafic;
+  pages: Array<[hote: string, chemin: string, visites: number, conversions: number]>;
+  /** Ce que le site compte comme une conversion : ses événements clés, pour les visites venues des IA. */
+  evenements: Array<[nom: string, n: number]>;
+  devise: string;
+};
+export type PagePerformance = {
+  cle: string; url: string;
+  /** Réponses suivies qui la citent. */
+  citations: number; moteurs: Record<MoteurId, number>;
+  affichages: number; clics: number; visites: number; conversions: number;
+};
+/** Pourquoi une source ne se lit pas. */
+export type SouciGoogle = "rompue" | "acces" | "api" | "debit" | "indisponible" | "portee" | "configuration";
+export type LienGoogle = { gsc: string | null; ga4: { id: string; nom: string } | null };
+export type VuePerformance = {
+  /** Vrai quand un compte Google est relié à l'application. */
+  reliee: boolean;
+  lien: LienGoogle;
+  jours: number; du: string; au: string; avantDu: string; avantAu: string;
+  gsc: LectureGsc | null; ga4: LectureGa4 | null;
+  /** Heure de la lecture la plus ancienne des deux. */
+  lu: number | null;
+  soucis: { gsc?: SouciGoogle; ga4?: SouciGoogle };
+  pages: PagePerformance[];
+};
+export type VueGoogle = {
+  /** Vrai quand les deux secrets de Google sont enregistrés chez Cloudflare. */
+  configuree: boolean;
+  /** À recopier chez Google, à la lettre près. */
+  retour: string;
+  connexion: { par: string; le: number; gsc: boolean; ga4: boolean; rompue: boolean } | null;
+};
+export type ProprietesGoogle = { gsc: string[]; ga4: Array<{ id: string; nom: string; compte: string }>; soucis: { gsc?: SouciGoogle; ga4?: SouciGoogle } };

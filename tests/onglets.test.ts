@@ -483,7 +483,7 @@ describe("Longues périodes", () => {
   it("garde entier un relevé qui dépasse la limite à lui seul", async (t) => {
     const e = await preparer(t);
     await e.banc.db.prepare("INSERT INTO releves (id, client_id, cree_le, statut, origine, prevues, recues) VALUES ('seul', ?1, ?2, 'termine', 'manuel', 30000, 30000)").bind(e.id, Date.now() - JOUR).run();
-    const { depuis } = await cadrer(e.banc.db, { id: e.id, nom: "" }, "30", await listerReleves(e.banc.db, e.id), Date.now());
+    const { depuis } = await cadrer(e.banc.db, { id: e.id, nom: "" }, { periode: "30", comparer: null }, await listerReleves(e.banc.db, e.id), Date.now());
     assert.equal(depuis, null);
   });
 

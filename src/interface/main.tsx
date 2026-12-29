@@ -14,12 +14,17 @@ import { PageFiche } from "./pages/fiche.tsx";
 import { PageCompte, PageDepenses, PageEquipe, PageJournal, PageReglages } from "./pages/gestion.tsx";
 import { PageApercu } from "./pages/apercu.tsx";
 import { PageConcurrents } from "./pages/concurrents.tsx";
+import { PageEcart } from "./pages/ecart.tsx";
 import { Conditions, Confidentialite, Introuvable, MentionsLegales } from "./pages/legal.tsx";
+import { attendRetourGoogle, RetourGoogle } from "./pages/google.tsx";
 import { PageMissions } from "./pages/missions.tsx";
+import { PagePerformance } from "./pages/performance.tsx";
+import { PagePlan } from "./pages/plan.tsx";
 import { PageQuestion } from "./pages/question.tsx";
 import { PageRapport } from "./pages/rapport.tsx";
 import { PageRecherches } from "./pages/recherches.tsx";
 import { PageRobots } from "./pages/robots.tsx";
+import { PageSentiment } from "./pages/sentiment.tsx";
 import { PageSources } from "./pages/sources.tsx";
 import { PageTerrain } from "./pages/terrain.tsx";
 import { PageTrophees } from "./pages/trophees.tsx";
@@ -36,7 +41,9 @@ function Interieur({ moi, quitter }: { moi: Moi; quitter: () => void }) {
 
   const agence = moi.role !== "client";
   const admin = moi.role === "admin";
+  const [retour, setRetour] = useState(attendRetourGoogle);
   const page = (): ComponentChildren => {
+    if (admin && retour) return <RetourGoogle fini={() => setRetour(false)} />;
     if (agence && chemin === "/") return <PageClients />;
     if (agence && chemin === "/nouveau") return <PageNouveau />;
     if (agence && chemin === "/depenses") return <PageDepenses />;
@@ -57,9 +64,13 @@ function Interieur({ moi, quitter }: { moi: Moi; quitter: () => void }) {
       if (p.onglet === "trophees") return <PageTrophees key={id} id={id} />;
       if (p.onglet === "questions") return <PageRecherches key={id} id={id} />;
       if (p.onglet === "sources") return <PageSources key={id} id={id} />;
+      if (p.onglet === "performance") return <PagePerformance key={id} id={id} />;
       if (p.onglet === "concurrents") return <PageConcurrents key={id} id={id} />;
+      if (p.onglet === "ecart") return <PageEcart key={id} id={id} />;
       if (p.onglet === "verbatims") return <PageVerbatims key={id} id={id} />;
       if (p.onglet === "robots") return <PageRobots key={id} id={id} />;
+      if (agence && p.onglet === "plan") return <PagePlan key={id} id={id} />;
+      if (agence && p.onglet === "sentiment") return <PageSentiment key={id} id={id} />;
       if (agence && p.onglet === "missions") return <PageMissions key={id} id={id} />;
       if (agence && p.onglet === "fiche") return <PageFiche key={id} id={id} />;
     }
