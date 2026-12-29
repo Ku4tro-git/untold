@@ -116,8 +116,9 @@ export type MarqueMesuree = {
   premier: number; moteurs: Record<MoteurId, number>; themes: Record<string, number>;
 };
 
-/** Par catégorie : réponses reçues, celles qui nomment le client, au moins un concurrent suivi, ou aucune marque suivie. */
-export type LigneCategorie = { theme: string; n: number; client: number; concurrents: number; aucune: number };
+/** Par catégorie : réponses reçues, celles qui nomment le client, celles qui nomment au moins un concurrent suivi.
+ *  `sansSource` : celles qui ne citent aucun site, parmi les `citables`, seules à avoir pu en citer un. */
+export type LigneCategorie = { theme: string; n: number; client: number; concurrents: number; citables: number; sansSource: number };
 
 /** Un relevé dans la liste des dates à choisir. */
 export type DateReleve = Pick<Releve, "id" | "cree" | "prevues" | "recues">;

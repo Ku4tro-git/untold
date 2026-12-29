@@ -2,7 +2,7 @@
 // démonstration publiée. Les identifiants aléatoires deviennent des noms courts.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import type { DetailQuestion, FicheClient, LigneClient, Pointage, VueSources } from "../commun/types.ts";
+import { lirePlage, type DateReleve, type DetailQuestion, type FicheClient, type LigneClient, type Pointage, type VueSources } from "../commun/types.ts";
 import { demarrer } from "../../tests/outils.ts";
 import type { Ordre } from "./gestes.ts";
 import { semer } from "./semer.ts";
@@ -35,12 +35,13 @@ const ranger = (fichier: string, chemin: string, donnees: unknown): void => {
 async function lireOrdre(clientId: string, p: Pointage, periode: string, moteur: string, theme: string | null): Promise<Ordre> {
   const VUS = `SELECT p.id AS r, json_extract(m.value, '$.m') AS marque, json_extract(m.value, '$.p') AS position FROM choisies p, json_each(p.mentions) m
     UNION ALL SELECT p.id, g.id, json_extract(v.value, '$.p') FROM choisies p, json_each(p.geo) v CROSS JOIN concurrents_geo g ON g.client_id = ?1 AND g.cle = json_extract(v.value, '$.k')`;
+  const plage = lirePlage(periode as Pointage["periode"]);
   const { results } = await banc.db.prepare(
-    `WITH choisies AS MATERIALIZED (SELECT id, mentions, geo FROM reponses WHERE client_id = ?1 AND origine = 'api' AND (?2 = 'tous' OR moteur = ?2)
+    `WITH choisies AS MATERIALIZED (SELECT id, mentions, geo FROM reponses WHERE client_id = ?1 AND origine = 'api' AND (?2 = 'tous' OR instr(',' || ?2 || ',', ',' || moteur || ',') > 0)
        AND (?6 IS NULL OR question_id IN (SELECT id FROM questions WHERE client_id = ?1 AND COALESCE(theme, '') = ?6))
-       AND CASE WHEN ?3 = 'dernier' THEN releve_id = ?4 ELSE cree_le >= ?5 END), vus AS MATERIALIZED (${VUS})
+       AND CASE WHEN ?3 = 'dernier' THEN releve_id = ?4 WHEN ?7 = 1 THEN releve_id IN (SELECT id FROM releves WHERE client_id = ?1 AND cree_le BETWEEN (SELECT cree_le FROM releves WHERE id = ?8) AND (SELECT cree_le FROM releves WHERE id = ?9)) ELSE cree_le >= ?5 END), vus AS MATERIALIZED (${VUS})
      SELECT a.marque AS apres, b.marque AS avant, COUNT(*) AS n FROM vus a JOIN vus b ON a.r = b.r AND b.position <= a.position GROUP BY 1, 2`,
-  ).bind(clientId, moteur, periode, p.releve?.id ?? "", periode === "dernier" ? 0 : Date.now() - Number(periode) * 86_400_000, theme).all<{ apres: string; avant: string; n: number }>();
+  ).bind(clientId, moteur, periode, p.releve?.id ?? "", periode === "dernier" || plage ? 0 : Date.now() - Number(periode) * 86_400_000, theme, plage ? 1 : 0, plage?.[0] ?? "", plage?.[1] ?? "").all<{ apres: string; avant: string; n: number }>();
   const ordre: Ordre = {};
   // Une marque face à elle-même donne le nombre de réponses qui la nomment.
   for (const { apres, avant, n } of results) (ordre[apres] ??= {})[avant] = n;
@@ -66,20 +67,32 @@ for (const [nom, id] of Object.entries(clients)) {
   for (const chemin of ["/terrain", "/trophees", "/missions"]) ranger(`${court}-jeu`, `${base}${chemin}`, await lire(`${base}${chemin}`));
   for (const chemin of ["", "/avancement", "/partages", "/acces"]) ranger(`${court}-fiche`, `${base}${chemin}`, await lire(`${base}${chemin}`));
   const themes = [null, ...new Set(fiche.questions.map((q) => q.theme ?? ""))];
-  for (const theme of themes) {
-    for (const periode of ["dernier", "30", "90", "365"]) {
-      for (const moteur of ["tous", "chatgpt", "gemini", "claude"]) {
-        const filtres = `periode=${periode}&moteur=${moteur}${theme === null ? "" : `&theme=${encodeURIComponent(theme)}`}`;
-        const cle = (vue: string): string => decodeURIComponent(`${base}/${vue}?${filtres}`);
-        const p = await lire<Pointage>(`${base}/pointage?${filtres}`);
-        p.releves.forEach((r, i) => noms.set(r.id, `r${i + 1}-${court}`));
-        for (const m of [...p.geo!.marques.filter((x) => !x.suivie), ...p.geo!.ecartes]) if (!noms.has(m.id)) noms.set(m.id, `g${noms.size}-${court}`);
-        ranger(`${court}-pointage`, cle("pointage"), p);
-        ranger(`${court}-ordre`, cle("ordre"), await lireOrdre(id, p, periode, moteur, theme));
-        const s = await lire<VueSources>(`${base}/sources?${filtres}`);
-        ranger(`${court}-sources`, cle("sources"), s);
-        if (moteur === "tous" && theme === null) for (const { domaine } of s.sources) ranger(`${court}-sources`, `${cle("pages")}&domaine=${domaine}`, await lire(`${base}/pages?${filtres}&domaine=${domaine}`));
-        for (const vue of ["recherches", "verbatims"]) ranger(`${court}-${vue}`, cle(vue), await lire(`${base}/${vue}?${filtres}`));
+  const releves = await lire<DateReleve[]>(`${base}/releves`);
+  releves.forEach((r, i) => noms.set(r.id, `r${releves.length - i}-${court}`));
+  ranger(`${court}-fiche`, `${base}/releves`, releves);
+  const enregistrer = async (periode: string, moteur: string, theme: string | null): Promise<void> => {
+    const filtres = `periode=${periode}&moteur=${moteur}${theme === null ? "" : `&theme=${encodeURIComponent(theme)}`}`;
+    const cle = (vue: string): string => decodeURIComponent(`${base}/${vue}?${filtres}`);
+    const p = await lire<Pointage>(`${base}/pointage?${filtres}`);
+    for (const m of [...p.geo!.marques.filter((x) => !x.suivie), ...p.geo!.ecartes]) if (!noms.has(m.id)) noms.set(m.id, `g${noms.size}-${court}`);
+    ranger(`${court}-pointage`, cle("pointage"), p);
+    ranger(`${court}-ordre`, cle("ordre"), await lireOrdre(id, p, periode, moteur, theme));
+    const s = await lire<VueSources>(`${base}/sources?${filtres}`);
+    ranger(`${court}-sources`, cle("sources"), s);
+    if (moteur === "tous" && theme === null) for (const { domaine } of s.sources) ranger(`${court}-sources`, `${cle("pages")}&domaine=${domaine}`, await lire(`${base}/pages?${filtres}&domaine=${domaine}`));
+    for (const vue of ["recherches", "verbatims", "ecart"]) ranger(`${court}-${vue}`, cle(vue), await lire(`${base}/${vue}?${filtres}`));
+  };
+  const periodes = ["dernier", "30", "90", "365"];
+  for (const theme of themes) for (const periode of periodes) for (const moteur of ["tous", "chatgpt", "gemini", "claude"]) await enregistrer(periode, moteur, theme);
+  // Deux fournisseurs à la fois, puis chaque relevé seul et du plus ancien au dernier : sans croiser les autres filtres, le fichier doublerait.
+  for (const periode of periodes) for (const moteur of ["chatgpt,gemini", "chatgpt,claude", "gemini,claude"]) await enregistrer(periode, moteur, null);
+  const seuls = releves.map((r) => `${r.id}~${r.id}`);
+  for (const plage of new Set([...seuls, ...releves.map((r) => `${r.id}~${releves[0]!.id}`)])) await enregistrer(plage, "tous", null);
+  for (const periode of ["dernier", seuls[0]!]) {
+    for (const autre of seuls) {
+      for (const vue of ["pointage", "sources"]) {
+        const chemin = `${base}/${vue}?periode=${periode}&moteur=tous&comparer=${autre}`;
+        ranger(`${court}-${vue}`, chemin, await lire(chemin));
       }
     }
   }

@@ -230,11 +230,14 @@ export function ParCategorie({ p, filtrer }: { p: Pointage; filtrer?: (theme: st
   const lignes = p.categories.filter((c) => c.n > 0);
   if (lignes.length === 0) return null;
   const suivis = p.marques.length > 1;
+  const [n, citables] = [lignes.reduce((t, l) => t + l.n, 0), lignes.reduce((t, l) => t + l.citables, 0)];
+  const base = citables === 0 ? "Aucune de ces réponses ne vient d'une recherche web : les sources citées ne se mesurent pas ici."
+    : citables < n ? `"Aucune source citée" se calcule sur ${compter(citables, "réponse")} : un moteur interrogé sans recherche web ne peut citer aucun site.` : null;
   return (
     <section class="bloc">
       <h2>Présence par catégorie de questions</h2>
       <Histogramme lignes={lignes} client={p.client.nom} concurrents={suivis} {...(filtrer && { choisir: filtrer })} />
-      <p class="discret note">{suivis ? "Une réponse peut nommer la marque et un concurrent : les barres d'une catégorie ne s'additionnent pas" : "Ajoutez des concurrents dans la fiche pour les voir ici"}</p>
+      <p class="discret note">{suivis ? "Une réponse peut nommer la marque et un concurrent : les barres d'une catégorie ne s'additionnent pas." : "Ajoutez des concurrents dans la fiche pour les voir ici."}{base && ` ${base}`}</p>
     </section>
   );
 }

@@ -37,12 +37,12 @@ export function Camembert({ marques }: { marques: Array<{ id: string; nom: strin
   );
 }
 
-/** Trois barres par catégorie. Le contour en tirets dit une place libre, comme sur le terrain. */
+/** Trois barres par catégorie. Celle des réponses sans source a sa propre base, écrite dans la bulle : un moteur sans recherche web n'y entre pas. */
 export function Histogramme({ lignes, client, concurrents, choisir }: { lignes: LigneCategorie[]; client: string; concurrents: boolean; choisir?: (theme: string) => void }) {
-  const barres: Array<{ cle: "client" | "concurrents" | "aucune"; nom: string }> = [
+  const barres: Array<{ cle: "client" | "concurrents" | "sansSource"; nom: string }> = [
     { cle: "client", nom: `${client} est nommé` },
     ...(concurrents ? [{ cle: "concurrents" as const, nom: "Au moins un concurrent est nommé" }] : []),
-    { cle: "aucune", nom: concurrents ? "Ni l'un ni l'autre" : "La marque n'est pas nommée" },
+    ...(lignes.some((l) => l.citables > 0) ? [{ cle: "sansSource" as const, nom: "Aucune source citée" }] : []),
   ];
   return (
     <figure class="histogramme">
@@ -52,12 +52,15 @@ export function Histogramme({ lignes, client, concurrents, choisir }: { lignes: 
           const nom = l.theme || "En cours de classement";
           return (
             <li key={l.theme}>
-              <div class="barres">{barres.map((b) => (
-                <div key={b.cle} title={`${nom}. ${b.nom} : ${compter(l[b.cle], "réponse")} sur ${nombre(l.n)}`}>
-                  <span class="valeur"><span class="invisible">{b.nom} : </span>{taux(l[b.cle], l.n)}</span>
-                  <span class={`barre ${b.cle}`} style={{ height: `${(l[b.cle] / l.n) * 160}px` }} />
-                </div>
-              ))}</div>
+              <div class="barres">{barres.map((b) => {
+                const base = b.cle === "sansSource" ? l.citables : l.n;
+                return (
+                  <div key={b.cle} title={base > 0 ? `${nom}. ${b.nom} : ${compter(l[b.cle], "réponse")} sur ${nombre(base)}` : `${nom}. ${b.nom} : non mesuré`}>
+                    <span class="valeur"><span class="invisible">{b.nom} : </span>{base > 0 ? taux(l[b.cle], base) : <span class="invisible">non mesuré</span>}</span>
+                    {base > 0 && <span class={`barre ${b.cle}`} style={{ height: `${(l[b.cle] / base) * 160}px` }} />}
+                  </div>
+                );
+              })}</div>
               {choisir ? <button type="button" class="lien" onClick={() => choisir(l.theme)}>{nom}</button> : <span>{nom}</span>}
               <span class="discret">{compter(l.n, "réponse")}</span>
             </li>

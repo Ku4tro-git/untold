@@ -299,8 +299,11 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
        CROSS JOIN reponses p ON p.question_id = o.question_id AND p.moteur = o.moteur AND p.cree_le >= ?2
        GROUP BY p.moteur, p.origine`,
     ).bind(client.id, maintenant - 90 * JOUR, filtres.moteur, filtres.theme),
+    // Sans recherche web, un moteur ne peut citer aucun site. Un texte effacé a perdu ses sources. Ni l'un ni l'autre ne se comptent.
     lier(
-      `SELECT COALESCE(q.theme, '') AS theme, COUNT(*) AS n, SUM(p.nomme) AS client, SUM(json_array_length(p.mentions) > p.nomme) AS concurrents, SUM(json_array_length(p.mentions) = 0) AS aucune
+      `SELECT COALESCE(q.theme, '') AS theme, COUNT(*) AS n, SUM(p.nomme) AS client, SUM(json_array_length(p.mentions) > p.nomme) AS concurrents,
+         SUM(p.recherche = 1 AND p.texte IS NOT NULL) AS citables,
+         SUM(p.recherche = 1 AND p.texte IS NOT NULL AND NOT EXISTS (SELECT 1 FROM json_each(p.sources) s WHERE json_extract(s.value, '$.c') = 1 AND json_extract(s.value, '$.d') <> '')) AS sansSource
        FROM reponses p CROSS JOIN questions q ON q.id = p.question_id WHERE ${DANS_LA_PERIODE} GROUP BY 1 ORDER BY q.theme IS NULL, 1`, voulue),
     ...(filtres.comparer ? [lier(`SELECT json_extract(m.value, '$.m') AS id, COUNT(*) AS n FROM reponses p, json_each(p.mentions) m WHERE ${DANS_LA_PERIODE} GROUP BY 1`, precedente),
       db.prepare("SELECT MIN(cree_le) AS du, MAX(cree_le) AS au FROM releves WHERE client_id = ?1 AND recues > 0 AND cree_le >= ?2 AND cree_le < ?3 AND (?4 IS NULL OR id = ?4)")

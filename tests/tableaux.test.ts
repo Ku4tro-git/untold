@@ -139,14 +139,18 @@ describe("Classement automatique", () => {
 });
 
 describe("Tableaux de bord", () => {
-  it("compte par catégorie les réponses qui nomment la marque, un concurrent, ou personne", async (t) => {
+  it("compte par catégorie les réponses qui nomment la marque, un concurrent, ou ne citent aucun site", async (t) => {
     const e = await preparer(t);
     await e.banc.db.batch([[ESCALIER, "Escaliers"], [FENETRE, "Fenêtres"]].map(([q, theme]) => e.banc.db.prepare("UPDATE questions SET theme = ?2 WHERE texte = ?1").bind(q!, theme!)));
-    e.banc.repondreAvec(selon());
+    // Seules les réponses sur l'escalier citent un site. ChatGPT en consulte un partout : lu sans être cité, il ne compte pas.
+    e.banc.repondreAvec((a) => (texteDe(a).includes("escalier") ? trois(`La **${CLIENT}**, puis **${CORVEON}**.`, [{ url: "https://annuaire.example/dijon", title: "Annuaire" }])(a) : selon()(a)));
     await relever(e);
+    // Gemini répond sans recherche web : ses 3 réponses par catégorie ne peuvent rien citer.
     assert.deepEqual((await lire<Pointage>(e, "pointage")).categories, [
-      { theme: "Escaliers", n: 9, client: 9, concurrents: 9, aucune: 0 }, { theme: "Fenêtres", n: 9, client: 0, concurrents: 9, aucune: 0 }, { theme: "", n: 9, client: 0, concurrents: 0, aucune: 9 },
+      { theme: "Escaliers", n: 9, client: 9, concurrents: 9, citables: 6, sansSource: 0 }, { theme: "Fenêtres", n: 9, client: 0, concurrents: 9, citables: 6, sansSource: 6 },
+      { theme: "", n: 9, client: 0, concurrents: 0, citables: 6, sansSource: 6 },
     ]);
+    assert.deepEqual((await lire<Pointage>(e, "pointage?moteur=gemini")).categories.map((c) => [c.n, c.citables, c.sansSource]), [[3, 0, 0], [3, 0, 0], [3, 0, 0]]);
   });
 
   it("accepte un, deux ou trois fournisseurs, et ramène les trois à tous", async (t) => {
@@ -187,7 +191,7 @@ describe("Tableaux de bord", () => {
 
     const face = await vue(`periode=dernier&comparer=${r1.id}~${r1.id}`);
     const corveon = face.marques.find((m) => m.nom === CORVEON)!;
-    assert.deepEqual([face.total.nomme, face.comparaison?.nomme.avant, face.enFace], [9, [0, 27], { n: 27, marques: { [corveon.id]: 18, [face.marques.find((m) => m.nom === MIRBELLE)!.id]: 3 } }]);
+    assert.deepEqual([face.total.nomme, face.comparaison?.nomme.avant, face.enFace], [9, [0, 27], { du: r1.cree, au: r1.cree, n: 27, marques: { [corveon.id]: 18, [face.marques.find((m) => m.nom === MIRBELLE)!.id]: 3 } }]);
     assert.equal((await lire<VueSources>(e, `sources?periode=${r4.id}~${r4.id}&comparer=${r1.id}~${r2.id}`)).citablesAvant, 36);
 
     for (const faux of ["periode=x~y", `periode=${r1.id}~inconnu`, `comparer=${r1.id}`, "comparer=dernier", "periode=~"]) assert.equal((await e.admin.lire(`/api/clients/${e.id}/pointage?${faux}`)).statut, 422, faux);

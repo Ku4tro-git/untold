@@ -42,7 +42,7 @@ const photo = async (page, nom, entiere = true) => {
 
 // 1. Installation neuve
 {
-  const banc = await demarrer({ variables: { TACHES_PAR_MOTEUR: "10", INTERFACE: PAGE_LOCALE } });
+  const banc = await demarrer({ commeEnLigne: true, variables: { TACHES_PAR_MOTEUR: "10", INTERFACE: PAGE_LOCALE } });
   banc.repondreAvec(moteursFictifs(() => 1));
   const fermer = await servir(banc);
   const { page, contexte } = await ouvrir();
@@ -116,7 +116,7 @@ const photo = async (page, nom, entiere = true) => {
   await photo(page, "06-en-cours", false);
   for (let i = 0; i < 5; i++) await banc.passer();
   await page.getByRole("heading", { name: "Bilan par moteur" }).waitFor({ timeout: 15_000 });
-  verifier((await page.locator(".bilan .nomme .total").innerText()).replace(/\s+/g, " ").includes("sur 45"), "l'aperçu se remplit tout seul à la fin du relevé");
+  verifier((await page.locator(".bilan .nomme .total").innerText()).replace(/\s+/g, " ").includes("sur 15"), "l'aperçu se remplit tout seul à la fin du relevé");
   await page.getByRole("link", { name: "Query fan-outs" }).first().click();
   await page.locator(".question .traits").first().waitFor();
   verifier(await page.locator(".question .traits").count() === 15, "chaque question montre ses réponses, moteur par moteur");
@@ -210,7 +210,7 @@ const photo = async (page, nom, entiere = true) => {
     return o;
   };
   const onglet = (page) => `/clients/${id}/${page}`;
-  const pages = { clients: "/", apercu: `/clients/${id}`, recherches: onglet("questions"), sources: onglet("sources"), concurrents: onglet("concurrents"), terrain: onglet("terrain"), trophees: onglet("trophees"), missions: onglet("missions"), verbatims: onglet("verbatims"), robots: onglet("robots"), fiche: onglet("fiche"), nouveau: "/nouveau", depenses: "/depenses", equipe: "/equipe", reglages: "/reglages", journal: "/journal", compte: "/compte", legal: "/confidentialite", introuvable: "/nulle-part" };
+  const pages = { clients: "/", apercu: `/clients/${id}`, recherches: onglet("questions"), sources: onglet("sources"), concurrents: onglet("concurrents"), terrain: onglet("terrain"), trophees: onglet("trophees"), missions: onglet("missions"), verbatims: onglet("verbatims"), ecart: onglet("ecart"), robots: onglet("robots"), fiche: onglet("fiche"), nouveau: "/nouveau", depenses: "/depenses", equipe: "/equipe", reglages: "/reglages", journal: "/journal", compte: "/compte", legal: "/confidentialite", introuvable: "/nulle-part" };
   const { questions } = (await admin.lire(`/api/clients/${id}`)).corps;
   pages.question = `/clients/${id}/questions/${questions.find((q) => q.texte.includes("suspendu")).id}`;
 
@@ -274,9 +274,9 @@ const photo = async (page, nom, entiere = true) => {
       const [fichier] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporter" }).click()]);
       verifier(fichier.suggestedFilename() === "untold-menuiserie-tessandrel.csv", "export CSV téléchargé");
       await fichier.saveAs(`${CAPTURES}/export.csv`);
-      await page.locator(".courbe > svg").hover({ position: { x: 300, y: 120 } });
+      await page.locator(".courbe > svg").first().hover({ position: { x: 300, y: 120 } });
       await page.locator(".bulle").waitFor();
-      await page.locator(".courbe").screenshot({ path: `${CAPTURES}/courbe-survol.png` });
+      await page.locator(".courbe").first().screenshot({ path: `${CAPTURES}/courbe-survol.png` });
     }
     if (nom === "bureau") {
       // Le filtre : marques suivies d'un côté, marques nommées par les moteurs de l'autre.
@@ -291,7 +291,7 @@ const photo = async (page, nom, entiere = true) => {
       verifier((await ligne("Escaldre").getAttribute("class")) === "autre" && (await ligne("Atelier Corvéon").getAttribute("class")) === null, "une marque hors de la fiche se distingue des marques suivies");
       const couleur = (cible, propriete) => cible.evaluate((e, nom) => getComputedStyle(e)[nom], propriete);
       const traits = (marque) => couleur(ligne(marque).locator(".suite .oui"), "fill");
-      const courbe = (classe) => couleur(page.locator(`.courbe path.${classe}`).last(), "stroke");
+      const courbe = (classe) => couleur(page.locator(".courbe").first().locator(`path.${classe}`).last(), "stroke");
       const [vert, fonce, clair] = [await traits("Menuiserie Tessandrel"), await traits("Escaliers Mirbelle"), await traits("Escaldre")];
       verifier(vert === (await courbe("cliente")) && fonce === (await traits("Atelier Corvéon")) && new Set([vert, fonce, clair]).size === 3, "dans le classement, seul le client est en couleur, la même que sur la courbe");
       verifier(new Set([await courbe("cliente"), await courbe("teinte-1"), await courbe("teinte-2"), await courbe("teinte-3")]).size === 4, "sur la courbe, chaque marque a la sienne");
@@ -326,13 +326,35 @@ const photo = async (page, nom, entiere = true) => {
       await aller(page, `/clients/${id}`);
       verifier((await page.locator(".bilan .nomme .total").innerText()).replace(/\s+/g, " ") === "40 % 29 sur 72", "le total se lit en tête du bilan");
       const nombreDeLignes = (chemin) => (chemin.match(/C/g) ?? []).length;
-      const trace = await page.locator(".courbe path.cliente").last().getAttribute("d");
+      const trace = await page.locator(".courbe").first().locator("path.cliente").last().getAttribute("d");
       verifier(nombreDeLignes(trace) >= 8 && !trace.includes("L"), `la courbe du client est lissée d'un relevé à l'autre (${nombreDeLignes(trace)} arcs)`);
-      await page.getByLabel("Thème").selectOption({ label: "Fenêtres" });
+      const fournisseur = (nom) => page.getByRole("group", { name: "Fournisseurs de réponses" }).getByRole("button", { name: nom, exact: true });
+      const pret = () => page.waitForFunction(() => !document.querySelector(".squelette, .relecture"));
+      const total = async () => (await page.locator(".bilan .nomme .total").innerText()).replace(/\s+/g, " ");
+      // Des dates choisies, une comparaison, puis deux fournisseurs sur trois.
+      await page.getByLabel("Période", { exact: true }).selectOption({ label: "Relevés choisis" });
+      await page.getByLabel("Premier relevé", { exact: true }).selectOption({ index: 1 });
+      await pret();
+      verifier((await total()).includes("sur 144"), "deux relevés choisis réunissent leurs réponses");
+      await page.getByLabel("Comparaison", { exact: true }).selectOption({ label: "Comparé aux relevés" });
+      await page.getByLabel("Premier relevé comparé").selectOption({ index: 4 });
+      await page.getByRole("heading", { name: "Comparaison choisie" }).waitFor();
+      await pret();
+      await photo(page, "18-comparaison");
+      await page.getByLabel("Comparaison", { exact: true }).selectOption({ label: "Comparé à la période d'avant" });
+      await page.getByLabel("Période", { exact: true }).selectOption("dernier");
+      await fournisseur("ChatGPT").click();
+      await fournisseur("Claude").click();
+      await page.waitForFunction(() => document.querySelector(".bilan .nomme .total")?.textContent.replace(/\s/g, " ").includes("sur 48"));
+      verifier((await page.locator(".bilan thead svg").count()) === 2, "deux fournisseurs se choisissent ensemble, avec leur logo");
+      await fournisseur("Tous").click();
+      await pret();
+      verifier((await page.locator(".camembert").count()) === 1 && (await page.locator(".histogramme .groupes > li").count()) === 4, "les parts de voix du dernier relevé et une barre par catégorie");
+      await page.getByLabel("Catégorie", { exact: true }).selectOption({ label: "Fenêtres" });
       await page.waitForFunction(() => document.querySelector(".bilan .nomme .total")?.textContent.replace(/\s/g, " ").includes("sur 18"));
       await versOnglet("Query fan-outs");
-      verifier((await page.locator(".questions .question").count()) === 2, "le thème choisi dans l'aperçu filtre aussi les questions");
-      await page.getByLabel("Thème").selectOption({ label: "Tous les thèmes" });
+      verifier((await page.locator(".questions .question").count()) === 2, "la catégorie choisie dans l'aperçu filtre aussi les questions");
+      await page.getByLabel("Catégorie", { exact: true }).selectOption({ label: "Toutes les catégories" });
       await page.waitForFunction(() => document.querySelectorAll(".questions .question").length === 8);
       await page.getByRole("button", { name: /Je cherche un menuisier/ }).click();
       await page.locator(".par-ia h3").nth(2).waitFor();
@@ -348,11 +370,11 @@ const photo = async (page, nom, entiere = true) => {
       verifier(titre.includes(`lancées ${fois} fois`), `le nombre d'un mot est celui de sa liste (${titre})`);
       await photo(page, "19-recherches");
       await page.locator(".mots button", { hasText: "fabricant" }).click();
-      await page.getByLabel("Thème").selectOption({ label: "Agencement" });
+      await page.getByLabel("Catégorie", { exact: true }).selectOption({ label: "Agencement" });
       await page.waitForFunction(() => !document.querySelector(".squelette, .relecture"));
       verifier(!(await page.locator("main").innerText()).includes("undefined"), "un mot disparu avec le filtre ne retient plus rien");
-      await page.getByLabel("Thème").selectOption({ label: "Escaliers" });
-      await page.getByLabel("Moteur").selectOption({ label: "Claude" });
+      await page.getByLabel("Catégorie", { exact: true }).selectOption({ label: "Escaliers" });
+      await fournisseur("Claude").click();
       await versOnglet("Aperçu");
       await page.getByRole("button", { name: "Voir ces questions" }).click();
       await page.locator(".questions .question").first().waitFor();
@@ -360,10 +382,10 @@ const photo = async (page, nom, entiere = true) => {
       await page.locator(".questions th button").first().click();
       await page.getByRole("link", { name: "Lire les réponses en entier" }).click();
       await page.locator(".bloc-reponse").first().waitFor();
-      verifier((await page.locator('.choix [aria-pressed="true"]').innerText()) === "Selon Claude", "la réponse ouverte est celle du moteur choisi");
+      verifier((await page.locator(".bloc-reponse").count()) >= 3, "la page d'une question montre les réponses de chaque moteur");
       await versOnglet("Aperçu");
-      await page.getByLabel("Thème").selectOption({ label: "Tous les thèmes" });
-      await page.getByLabel("Moteur").selectOption({ label: "Tous moteurs" });
+      await page.getByLabel("Catégorie", { exact: true }).selectOption({ label: "Toutes les catégories" });
+      await fournisseur("Tous").click();
       await versOnglet("Sources");
       const sites = await page.locator(".sources-liste tbody tr").count();
       await page.locator(".parts button", { hasText: "Concurrents suivis" }).click();
@@ -463,7 +485,7 @@ const photo = async (page, nom, entiere = true) => {
       verifier((await page.getByRole("button", { name: "Ouvrir le menu" }).getAttribute("aria-expanded")) === "false", "la touche Échap referme le menu");
       for (const periode of ["dernier", "90"]) {
         await aller(page, onglet("questions"));
-        await page.getByLabel("Période").selectOption(periode);
+        await page.getByLabel("Période", { exact: true }).selectOption(periode);
         await page.waitForFunction(() => !document.querySelector(".squelette, .relecture"));
         verifier(await page.evaluate(() => [...document.querySelectorAll(".pointage td svg.traits")].every((s) => s.getBoundingClientRect().right <= s.closest("td").getBoundingClientRect().right + 2)), `mobile, ${periode} : les traits d'un moteur ne débordent pas sur le suivant`);
       }
@@ -510,7 +532,7 @@ const photo = async (page, nom, entiere = true) => {
   verifier((await page.getByRole("link", { name: "Fiche", exact: true }).count()) === 0, "un compte client ne voit pas la fiche");
   verifier((await page.getByText(/GEO|hors de la fiche|Escaldre/).count()) === 0, "un compte client ne voit ni le filtre ni les marques non déclarées");
   verifier((await page.getByRole("link", { name: "Missions", exact: true }).count()) === 0 && (await page.locator(".projets").count()) === 0, "un compte client ne voit ni les missions ni une liste d'un seul site");
-  verifier((await page.getByLabel("Période").inputValue()) === "30", "un compte client ouvre sur trente jours");
+  verifier((await page.getByLabel("Période", { exact: true }).inputValue()) === "30", "un compte client ouvre sur trente jours");
   for (const nom of ["terrain", "trophees", "recherches", "concurrents", "sources", "verbatims", "robots"]) {
     await aller(page, pages[nom]);
     await page.locator("h1").waitFor();
