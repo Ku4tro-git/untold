@@ -252,8 +252,8 @@ const photo = async (page, nom, entiere = true) => {
       await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
       await page.getByRole("heading", { name: "Pages reprises par les IA" }).waitFor();
       await page.getByRole("button", { name: "12 semaines" }).click();
-      await page.waitForFunction(() => document.querySelectorAll(".chronologie")[0]?.querySelectorAll(".colonnes > span").length === 12);
-      await page.locator(".colonnes").first().focus();
+      await page.waitForFunction(() => document.querySelectorAll(".chronologie")[0]?.querySelectorAll(".barres-dates > span").length === 12);
+      await page.locator(".barres-dates").first().focus();
       await page.keyboard.press("ArrowLeft");
       await photo(page, "performance-12-semaines");
       for (const filtre of ["Citées sans visite", "Hors de vos questions"]) {
@@ -382,7 +382,7 @@ const photo = async (page, nom, entiere = true) => {
       verifier((await page.locator(".bilan thead svg").count()) === 2, "deux fournisseurs se choisissent ensemble, avec leur logo");
       await fournisseur("Tous").click();
       await pret();
-      verifier((await page.locator(".camembert").count()) === 1 && (await page.locator(".histogramme .groupes > li").count()) === 4, "les parts de voix du dernier relevé et une barre par catégorie");
+      verifier((await page.locator(".camembert").count()) === 1 && (await page.locator(".histogramme .groupes > li").count()) === 3, "les parts de voix du dernier relevé, et un groupe de barres par catégorie");
       await page.getByLabel("Catégorie", { exact: true }).selectOption({ label: "Fenêtres" });
       await page.waitForFunction(() => document.querySelector(".bilan .nomme .total")?.textContent.replace(/\s/g, " ").includes("sur 18"));
       await versOnglet("Query fan-outs");
@@ -413,7 +413,7 @@ const photo = async (page, nom, entiere = true) => {
       await page.locator(".questions .question").first().waitFor();
       verifier((await page.getByLabel("Présence de Menuiserie Tessandrel").inputValue()) === "jamais", "l'aperçu ouvre les questions où le client manque, même après l'autre vue");
       await page.locator(".questions th button").first().click();
-      await page.getByRole("link", { name: "Lire les réponses en entier" }).click();
+      await page.getByRole("link", { name: "Voir l'historique et les sources de cette question" }).click();
       await page.locator(".bloc-reponse").first().waitFor();
       verifier((await page.locator(".bloc-reponse").count()) >= 3, "la page d'une question montre les réponses de chaque moteur");
       await versOnglet("Aperçu");

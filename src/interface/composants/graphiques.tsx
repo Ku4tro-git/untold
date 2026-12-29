@@ -86,7 +86,7 @@ export function Chronologie({ barres, titre, unite, note }: { barres: Barre[]; t
   return (
     <figure class="chronologie">
       <p class="lecture" aria-live="polite">{lue ? <><strong>{compter(lue.n, ...unite)}</strong> <span class="discret">{quand(lue)}</span></> : <span class="discret">{barres[0]?.du === barres[0]?.au ? "Par jour" : "Par semaine"}, {nombre(sommet)} au plus haut</span>}</p>
-      <div class="colonnes" role="img" tabIndex={0} aria-label={`${titre} : ${compter(total, ...unite)}. Flèches gauche et droite pour lire les valeurs.`}
+      <div class="barres-dates" role="img" tabIndex={0} aria-label={`${titre} : ${compter(total, ...unite)}. Flèches gauche et droite pour lire les valeurs.`}
         onPointerLeave={() => setVise(null)} onBlur={() => setVise(null)} onFocus={() => setVise((v) => v ?? barres.length - 1)}
         onKeyDown={(e) => {
           const sens = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;

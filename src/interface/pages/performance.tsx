@@ -31,7 +31,7 @@ function Chiffres({ v }: { v: VuePerformance }) {
   const reste = v.ga4 && ia ? { ...v.ga4.site, visites: Math.max(0, v.ga4.site.visites - ia.visites), conversions: Math.max(0, v.ga4.site.conversions - ia.conversions) } : null;
   const google = v.gsc && affichages(v.gsc);
   return (
-    <dl class="mesures">
+    <dl class="quatre-mesures">
       {ia && <Mesure nom="Visites depuis les IA" valeur={nombre(ia.visites)}>{taux(ia.visites, v.ga4!.site.visites)} des visites du site. {ecart(ia.visites, v.ga4!.avant.visites, v.jours)}</Mesure>}
       {ia && <Mesure nom="Conversions de ces visites" valeur={nombre(ia.conversions)}>{ia.visites < VISITES_POUR_UN_TAUX ? `Moins de ${VISITES_POUR_UN_TAUX} visites, trop peu pour un taux`
         : <>{pourCent(ia)} pour 100 visites{reste!.visites >= VISITES_POUR_UN_TAUX && `, contre ${pourCent(reste!)} pour le reste du site`}</>}</Mesure>}

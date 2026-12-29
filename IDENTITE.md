@@ -1,6 +1,6 @@
 # Identité
 
-**Produit.** Untold pose la même question plusieurs fois à trois IA et compte combien de réponses nomment le client d'une agence, avec quelles sources.
+**Produit.** Untold pose les mêmes questions à trois IA, relevé après relevé, et compte combien de réponses nomment le client d'une agence, avec quelles sources.
 
 **Caractère.** Scrupuleux, patient, direct.
 
@@ -55,7 +55,7 @@ Les douze signes des trophées sont faits des mêmes éléments : trait vert, so
 
 ## Couleurs
 
-Deux couleurs principales, froides, sont réservées au client : le vert quand une réponse le nomme, le bleu quand elle cite son site. Cinq couleurs secondaires, chaudes, vont à ses concurrents suivis et ne servent que sur la courbe, là où des lignes se croisent. Dans une liste, le nom écrit devant suffit : les traits des autres marques y sont gris. Un bouton, un titre ou un menu ne porte aucune des sept.
+Deux couleurs principales, froides, sont réservées au client : le vert quand une réponse le nomme, le bleu quand elle cite son site. Cinq couleurs secondaires, chaudes, vont à ses concurrents suivis et ne servent que sur les courbes et le camembert, là où des lignes se croisent et où des parts se touchent. Dans une liste, le nom écrit devant suffit : les traits des autres marques y sont gris. Un bouton, un titre ou un menu ne porte aucune des sept. Les logos des fournisseurs gardent les couleurs de leurs marques, seule exception à cette palette.
 
 | Couleur | Rôle | Clair | Sombre |
 |---|---|---|---|
@@ -84,7 +84,7 @@ Deux couleurs principales, froides, sont réservées au client : le vert quand u
 
 Un concurrent prend la première couleur libre en entrant dans la fiche et la garde tant qu'il est suivi, quel que soit son rang : d'un mois à l'autre, un rapport montre la même marque dans la même couleur. À partir du sixième, les concurrents restent en gris. Quand l'un des cinq part, sa couleur va au plus ancien de ceux qui n'en avaient pas.
 
-Sur la courbe, le client a une ligne deux fois plus épaisse que les autres, posée sur sa marge d'erreur. Les lignes sont lissées entre deux relevés sans jamais dépasser une valeur mesurée. Un trait continu désigne une marque qui a sa couleur, un trait interrompu une marque grise. Dans une réponse, une marque suivie est soulignée, une marque hors de la fiche l'est en pointillé.
+Sur la courbe, le client a une ligne deux fois plus épaisse que les autres, posée sur sa marge d'erreur. Les lignes sont lissées entre deux relevés sans jamais dépasser une valeur mesurée. Un trait continu désigne une marque qui a sa couleur, un trait interrompu une marque grise. Dans l'histogramme par catégorie, le vert est au client et le gris à l'ensemble des concurrents. Un contour en tirets, sans couleur, compte les réponses qui ne citent aucune source. Dans une réponse, une marque suivie est soulignée, une marque hors de la fiche l'est en pointillé.
 
 Tous les textes dépassent un contraste de 4,5 sur leur fond, tous les traits un contraste de 3. Les sept couleurs se distinguent deux à deux dans les deux thèmes, pour une vision courante comme pour une personne qui ne perçoit pas le rouge ou le vert. `tests/couleurs.test.ts` le mesure : pour changer une teinte, modifiez `src/interface/style.css`, puis lancez les tests.
 
@@ -96,7 +96,7 @@ Google publie la famille sous licence SIL OFL 1.1 depuis décembre 2025, ce qui 
 
 ## Mise en page
 
-La colonne est du texte, sans icône devant les mots : en haut les projets, au milieu les onglets du site ouvert, en bas la gestion. La page ouverte s'y lit à sa graisse. Un chevron signale le projet qui se déplie, et seulement celui-là. Un onglet qui réunit plusieurs vues les propose sous le titre, sur un palier de fond. Sur téléphone, les onglets défilent sous le titre. Un seul bouton plein par écran, les autres gestes sont des liens soulignés. Un filtre est un mot et son chevron, sans cadre, placé à côté de ce qu'il change. Les filets sont réservés aux lignes de la feuille et aux tableaux qui se lisent d'un bord à l'autre, le reste est séparé par du vide. Une icône ne sert que là où il n'y a pas de mot : ouvrir le menu, fermer, montrer un mot de passe, signaler une erreur.
+La colonne est du texte, sans icône devant les mots : en haut les projets, au milieu les onglets du site ouvert, en bas la gestion. La page ouverte s'y lit à sa graisse. Un chevron signale ce qui se déplie : un projet de plusieurs sites, une question et ses réponses. Un onglet qui réunit plusieurs vues les propose sous le titre, sur un palier de fond. Sur téléphone, les onglets défilent sous le titre. Un seul bouton plein par écran, les autres gestes sont des liens soulignés. Un filtre est un mot et son chevron, sans cadre, placé à côté de ce qu'il change. Les filets sont réservés aux lignes de la feuille et aux tableaux qui se lisent d'un bord à l'autre, le reste est séparé par du vide. Une icône ne sert que là où il n'y a pas de mot : ouvrir le menu, fermer, montrer un mot de passe, signaler une erreur. Les logos de ChatGPT, Gemini et Claude font exception : ils précèdent le nom du fournisseur partout où il est écrit. Dans le tableau d'écart concurrentiel, ils le remplacent, en couleur quand il nomme le concurrent et en gris sinon, avec la phrase complète pour un lecteur d'écran. Le nombre de concurrents y est dans une pastille ronde, la seule de l'application.
 
 ## Ton
 
