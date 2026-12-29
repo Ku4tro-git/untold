@@ -393,7 +393,7 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 .barres { display: grid; grid-template-columns: repeat(auto-fit, 40px); gap: 4px; align-items: end; width: 100%; height: 188px; margin-bottom: 4px; border-bottom: 1px solid var(--neutre); } .valeur { display: block; margin-bottom: 4px; color: var(--texte-2); font-size: 13px; line-height: 16px; text-align: center; white-space: nowrap; }
 .barre { display: block; border-radius: 4px 4px 0 0; } .client { --couleur: var(--client); } .concurrents { --couleur: var(--neutre); } .barre:is(.client, .concurrents) { background: var(--couleur); } .barre.sansSource { border: 1px dashed var(--neutre); border-bottom: 0; } .pastille.sansSource { background: none; border: 1px dashed var(--neutre); }
 
-.en-regard thead tr:first-child > * { border: 0; padding-bottom: 0; } .en-regard thead tr:first-child th { text-align: right; } .en-regard tbody :is(th, td):nth-child(5), .en-regard thead tr:last-child th:nth-child(5) { padding-left: 48px; }
+.en-regard thead tr:first-child > * { border: 0; padding-bottom: 0; } .en-regard thead tr:first-child th { text-align: center; } .en-regard tbody :is(th, td):nth-child(5), .en-regard thead tr:last-child th:nth-child(5) { padding-left: 48px; }
 
 /* L'écart concurrentiel : la question reste en vue pendant que les colonnes défilent */
 .face-aux-autres th, .face-aux-autres td { padding: 12px 24px 12px 0; vertical-align: middle; } .face-aux-autres thead th { padding-block: 0; }

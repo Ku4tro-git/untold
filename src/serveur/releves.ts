@@ -1,4 +1,4 @@
-// Un relevé pose chaque question active à chaque moteur, plusieurs fois. Les questions attendent
+// Un relevé pose chaque question active à chaque moteur, une fois ou plus. Les questions attendent
 // dans une file en base ; un passage par minute en traite quelques-unes, dans la limite du plafond.
 
 import { moisDe, prochainReleve, type Frequence } from "../commun/calendrier.ts";
