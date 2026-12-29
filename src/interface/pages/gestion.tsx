@@ -147,8 +147,9 @@ function General({ v, recharger }: { v: VueReglages; recharger: () => Promise<vo
   const [agence, setAgence] = useState(v.agence);
   const [plafond, setPlafond] = useState(String(v.plafond));
   const [retention, setRetention] = useState(String(v.retention));
+  const [sentiment, setSentiment] = useState(v.sentiment);
   const enregistrer = useAction(async () => {
-    await envoyer("PATCH", "/api/reglages", { agence, plafond: Number(plafond.replace(",", ".")), retention: Number(retention) });
+    await envoyer("PATCH", "/api/reglages", { agence, sentiment, plafond: Number(plafond.replace(",", ".")), retention: Number(retention) });
     annoncer("Réglages enregistrés");
     await recharger();
   });
@@ -170,6 +171,7 @@ function General({ v, recharger }: { v: VueReglages; recharger: () => Promise<vo
           <Champ libelle="Nom de l'agence" valeur={agence} onChange={setAgence} maxLength={80} aide="Affiché sur les rapports partagés." />
           <Selection libelle="Conservation des textes" valeur={retention} onChange={setRetention} options={[["90", "90 jours"], ["180", "6 mois"], ["365", "1 an"], ["730", "2 ans"]]} aide="Ensuite les textes s'effacent, les mesures restent." />
         </div>
+        <Case libelle="Lire le ton des réponses" cochee={sentiment} onChange={setSentiment} aide="Un modèle économique relit les phrases qui nomment le client, huit réponses par appel, et compare leurs affirmations à son site. Environ 0,01 $ pour 200 réponses, compté dans les plafonds." />
         {enregistrer.erreur && <Avis type="erreur">{enregistrer.erreur}</Avis>}
         <div class="actions"><Bouton type="submit" variante="principal" enCours={enregistrer.enCours}>Enregistrer</Bouton></div>
       </Formulaire>
@@ -188,7 +190,7 @@ export function PageReglages() {
       <header class="entete"><h1>Réglages</h1></header>
       <Attendre ressource={ressource} lignes={10}>{(v) => (
         <div class="fiche">
-          <General key={JSON.stringify([v.agence, v.plafond, v.retention])} v={v} recharger={ressource.recharger} />
+          <General key={JSON.stringify([v.agence, v.plafond, v.retention, v.sentiment])} v={v} recharger={ressource.recharger} />
           {MOTEURS.map((m) => <FicheMoteur key={m + JSON.stringify(v.moteurs[m])} moteur={m} r={v.moteurs[m]} cle={v.cles[m]} recharger={ressource.recharger} />)}
         </div>
       )}</Attendre>

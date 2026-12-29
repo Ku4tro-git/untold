@@ -2,17 +2,18 @@
 
 import { GENRES_MISSION, MISSION, type StatutMission } from "../../commun/jeu.ts";
 import { MOTEURS } from "../../commun/moteurs.ts";
-import type { Manche, Objectif, Piste, PriseEnMain, VueMissions, VueTerrain, VueTrophees } from "../../commun/types.ts";
+import { STATUTS_ACTION, type Manche, type Objectif, type Piste, type PriseEnMain, type RepereAction, type VueMissions, type VuePlan, type VueTerrain, type VueTrophees } from "../../commun/types.ts";
 import { versMarque, type LigneMarque } from "../analyse.ts";
 import { DERNIERE_MANCHE, versControle, versDerniere } from "../manches.ts";
 import { calculerPistes, cleCible, COLONNES_MISSION, mesurerDepart, OUVERTE, versMission, type Cible, type LigneMission } from "../missions.ts";
 import { cleDe } from "../moteurs/index.ts";
+import { calculerPlan, lirePlan, type Plan } from "../plan.ts";
 import { introuvable, Refus } from "../refus.ts";
 import { AGENCE, route, TOUS, type Contexte, type Route } from "../routeur.ts";
 import { identifiant } from "../securite/jetons.ts";
 import type { Session } from "../securite/sessions.ts";
 import { compterProgres, TROPHEES, versTrophee, type LigneTrophee } from "../trophees.ts";
-import { choix, entier, jeton, nullable, objet, texte, texteLong } from "../valider.ts";
+import { choix, entier, jeton, liste, nullable, objet, texte, texteLong } from "../valider.ts";
 import { QUESTIONS, vueGardee, type Client, type LigneQuestion } from "../vues.ts";
 
 const JOUR = 86_400_000;
@@ -30,6 +31,11 @@ async function lireSiteMontre(c: Contexte<unknown, Session>): Promise<{ site: Si
   if (!interne && site.jeu_client === 0) throw introuvable();
   return { site, interne };
 }
+
+/** Les pistes viennent de la dernière manche et se gardent jusqu'à la suivante. Prendre une mission ne les fait pas recalculer. */
+const lirePistes = async ({ db, maintenant }: Contexte, id: string): Promise<Piste[]> => JSON.parse(await vueGardee(db, id, "pistes", maintenant, () => calculerPistes(db, id))) as Piste[];
+const chargerPlan = async (c: Contexte, { id, nom }: Site): Promise<Plan> =>
+  JSON.parse(await vueGardee(c.db, id, "plan", c.maintenant, async () => calculerPlan(c.db, { id, nom }, await lirePistes(c, id), c.maintenant))) as Plan;
 
 type LigneObjectif = { cible: number; echeance: number; depart: number; cree_le: number; atteint_le: number | null };
 const versObjectif = (l: LigneObjectif | undefined): Objectif | null => (l ? { cible: l.cible, echeance: l.echeance, depart: l.depart, cree: l.cree_le, atteint: l.atteint_le } : null);
@@ -142,8 +148,7 @@ export const routesJeu: Route[] = [
     acces: AGENCE,
     async agir(c): Promise<VueMissions> {
       const site = await lireSite(c);
-      // Les pistes viennent de la dernière manche et se gardent jusqu'à la suivante. Prendre une mission ne les fait pas recalculer.
-      const pistes = JSON.parse(await vueGardee(c.db, site.id, "pistes", c.maintenant, () => calculerPistes(c.db, site.id))) as Piste[];
+      const pistes = await lirePistes(c, site.id);
       const [missions, concurrents] = await c.db.batch([
         c.db.prepare(
           `SELECT ${COLONNES_MISSION}, q.texte AS question FROM missions m LEFT JOIN questions q ON q.id = m.question_id WHERE m.client_id = ?1
@@ -214,6 +219,67 @@ export const routesJeu: Route[] = [
     async agir({ db, param }) {
       const { meta } = await db.prepare("DELETE FROM missions WHERE id = ?2 AND client_id = ?1").bind(param("clientId"), param("missionId")).run();
       if (meta.changes !== 1) throw introuvable();
+    },
+  }),
+
+  // Plan d'actions : ce que les mesures recommandent, et ce que l'agence en a fait
+
+  route("GET", "/api/clients/:clientId/plan", {
+    acces: AGENCE,
+    async agir(c): Promise<VuePlan> {
+      const site = await lireSite(c);
+      return lirePlan(c.db, { id: site.id, nom: site.nom }, site.prochain_releve, await chargerPlan(c, site));
+    },
+  }),
+  route("PATCH", "/api/clients/:clientId/plan", {
+    acces: AGENCE,
+    corps: objet({
+      cle: { nom: "Action", lire: texte(3, 200) }, statut: { nom: "Statut", lire: choix(STATUTS_ACTION) },
+      responsable: { nom: "Responsable", lire: nullable(jeton(1, 64)) }, echeance: { nom: "Échéance", lire: nullable(entier(0, Number.MAX_SAFE_INTEGER)) },
+      etapes: { nom: "Étapes", lire: liste(entier(0, 9), 0, 10) }, note: { nom: "Note", lire: NOTE },
+    }),
+    async agir(c) {
+      const { db, corps, session, maintenant } = c;
+      const site = await lireSite(c);
+      // Seule une action affichée se suit : la table ne reçoit aucune clé inventée.
+      const visee = (await chargerPlan(c, site)).recommandations.find((r) => r.cle === corps.cle);
+      if (!visee) throw introuvable();
+      if (corps.responsable && !(await db.prepare("SELECT 1 FROM utilisateurs WHERE id = ?1 AND role <> 'client' AND desactive_le IS NULL").bind(corps.responsable).first())) throw new Refus(422, "saisie", "Responsable : personne inconnue");
+      if (corps.echeance !== null && corps.echeance > maintenant + 800 * JOUR) throw new Refus(422, "saisie", "Échéance : une date dans les deux ans");
+      const avant = await db.prepare("SELECT statut, le FROM plan_actions WHERE client_id = ?1 AND cle = ?2").bind(site.id, corps.cle).first<{ statut: string; le: number }>();
+      const par = session.nom.split(" ")[0]!;
+      // La date est celle du dernier changement de statut : cocher une étape ne la déplace pas. Observée de nouveau après avoir été faite, une action se refait.
+      const change = avant?.statut !== corps.statut || (corps.statut === "faite" && avant !== null && visee.vu > avant.le);
+      await db.batch([
+        db.prepare(
+          `INSERT INTO plan_actions (client_id, cle, statut, responsable_id, echeance, etapes, note, par, le) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+           ON CONFLICT (client_id, cle) DO UPDATE SET statut = ?3, responsable_id = ?4, echeance = ?5, etapes = ?6, note = ?7, par = CASE WHEN ?10 THEN ?8 ELSE par END, le = CASE WHEN ?10 THEN ?9 ELSE le END`,
+        ).bind(site.id, corps.cle, corps.statut, corps.responsable, corps.echeance, JSON.stringify([...new Set(corps.etapes)].sort()), corps.note, par, maintenant, change ? 1 : 0),
+        ...(change && corps.statut === "faite" ? [db.prepare("INSERT INTO plan_faites (client_id, cle, le, par) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING").bind(site.id, corps.cle, maintenant, par)] : []),
+      ]);
+    },
+  }),
+  // Revenir sur un "fait" coché par erreur : l'action repart, et son repère quitte la courbe.
+  route("POST", "/api/clients/:clientId/plan/annuler", {
+    acces: AGENCE, corps: objet({ cle: { nom: "Action", lire: texte(3, 200) } }),
+    async agir({ db, param, corps, maintenant }) {
+      const cible = [param("clientId"), corps.cle] as const;
+      const [, touchees] = await db.batch([
+        db.prepare("DELETE FROM plan_faites WHERE client_id = ?1 AND cle = ?2 AND le = (SELECT le FROM plan_actions WHERE client_id = ?1 AND cle = ?2 AND statut = 'faite')").bind(...cible),
+        db.prepare("UPDATE plan_actions SET statut = 'a_faire', le = ?3 WHERE client_id = ?1 AND cle = ?2 AND statut IN ('faite', 'ecartee')").bind(...cible, maintenant),
+      ]);
+      if (touchees!.meta.changes < 1) throw introuvable();
+    },
+  }),
+  // Les actions terminées et les missions mises en ligne, à poser sur la courbe de visibilité.
+  route("GET", "/api/clients/:clientId/reperes", {
+    acces: AGENCE,
+    async agir(c): Promise<RepereAction[]> {
+      const site = await lireSite(c);
+      const { results } = await c.db.prepare(
+        `SELECT le, cle, NULL AS titre FROM plan_faites WHERE client_id = ?1
+         UNION ALL SELECT fait_le, NULL, titre FROM missions WHERE client_id = ?1 AND fait_le IS NOT NULL AND statut <> 'abandonnee' ORDER BY 1 DESC LIMIT 200`).bind(site.id).all<RepereAction>();
+      return results;
     },
   }),
 

@@ -3,6 +3,7 @@
 import type { Frequence } from "./calendrier.ts";
 import type { GenreMission, GenreTrophee, StatutMission } from "./jeu.ts";
 import type { MoteurId, ReglageMoteur } from "./moteurs.ts";
+import type { Motif, Ton } from "./sentiment.ts";
 
 export type Role = "admin" | "membre" | "client";
 export const PERIODES = ["dernier", "30", "90", "365"] as const;
@@ -216,6 +217,71 @@ export type VueVerbatims = {
   phrases: Array<{ id: string; question: string; texte: string; moteur: MoteurId; extrait: string; rang: number | null; cite: boolean; cree: number; releve: string | null }>;
 };
 
+/** Le ton des réponses qui nomment le client. */
+export type ComptesTon = Record<Ton, number>;
+export type VueSentiment = {
+  client: { id: string; nom: string };
+  depuis: number | null;
+  /** Réponses qui nomment le client, dont celles qui restent à lire, et celles de Gemini appuyées sur Google, jamais lues. */
+  n: number; attente: number; exclues: number;
+  moteurs: Partial<Record<MoteurId, ComptesTon>>;
+  avant: ComptesTon;
+/** Thèmes des éloges, puis des critiques et réserves. `mots` : tirés des réponses, jamais écrits par le modèle. */
+  eloges: Array<{ motif: Motif; n: number; mots: string[] }>;
+  reproches: Array<{ motif: Motif; n: number; mots: string[] }>;
+  /** Les critiques, puis les réserves, les plus récentes d'abord. */
+  phrases: Array<{ id: string; question: string; texte: string; moteur: MoteurId; ton: "negatif" | "reserve"; motif: Motif; phrase: string; cree: number; releve: string | null }>;
+  /** Pourquoi la lecture n'avance pas. */
+  arret: "coupee" | "sans_cle" | "plafond" | null;
+};
+
+/** Ce que les réponses affirment et que le site du client contredit, sur 90 jours. */
+export type VueAffirmations = {
+  client: { id: string; nom: string };
+  /** Réponses lues, phrases comparées au site, phrases qui attendent. */
+  n: number; verifiees: number; attente: number;
+  site: { domaine: string; lu: number; pages: string[]; passages: number } | null;
+  /** `phrase` : la plus récente. `preuve` : le passage du site, à l'adresse `url`. `autres` : formulations différentes de la même erreur. */
+  lignes: Array<{
+    id: string; phrase: string; preuve: string; url: string; ecartee: boolean; vu: number; question: { id: string; texte: string }; releve: string | null;
+    k: number; moteurs: MoteurId[]; autres: number;
+  }>;
+};
+
+export const AXES = ["acces", "contenu", "presence", "reputation"] as const;
+export type Axe = (typeof AXES)[number];
+export type Impact = "fort" | "moyen" | "faible";
+export const STATUTS_ACTION = ["a_faire", "en_cours", "faite", "ecartee"] as const;
+export type StatutAction = (typeof STATUTS_ACTION)[number];
+/** Une recommandation, tirée des dernières mesures par une règle fixe. Les phrases s'écrivent dans l'interface. */
+export type Recommandation = {
+  /** "règle:sujet". Le sujet est un moteur, une catégorie, un genre de site ou un motif. */
+  cle: string; axe: Axe; sujet: string; impact: Impact;
+  /** Réponses, questions ou pages en cause, sur combien. */
+  k: number; n: number;
+  /** Ce qu'il faut nommer : robots, sites, recherches ou phrase. */
+  noms: string[];
+  /** Date de la mesure la plus récente qui la justifie. */
+  vu: number;
+  /** Pistes de l'onglet Missions qui y répondent. */
+  genre: GenreMission | null; cibles: string[];
+};
+/** Ce que l'agence a noté sur une action. `etapes` : rangs des étapes cochées. */
+export type SuiviAction = { statut: StatutAction; responsable: { id: string; nom: string } | null; echeance: number | null; etapes: number[]; note: string | null; par: string | null; le: number };
+export type LignePlan = Omit<Recommandation, "cibles"> & { pistes: number; missions: number; suivi: SuiviAction | null };
+export type VuePlan = {
+  client: { id: string; nom: string; domaine: string | null };
+  /** Date du dernier relevé pris en compte. */
+  releve: number | null;
+  prochain: number | null;
+  equipe: Array<{ id: string; nom: string }>;
+  lignes: LignePlan[];
+  /** Actions faites que plus aucune mesure ne justifie. */
+  reglees: Array<{ cle: string; par: string | null; le: number }>;
+};
+/** Une action terminée, à poser sur la courbe. `cle` pour une action du plan, `titre` pour une mission. */
+export type RepereAction = { le: number; cle: string | null; titre: string | null };
+
 /** Ce que le site laisse lire aux robots des trois moteurs. */
 export type ControleAcces = {
   domaine: string; date: number;
@@ -270,7 +336,7 @@ export type LigneExport = {
 export type Partage = { id: string; cree: number; expire: number; par: string; vue: number | null };
 
 export type VueReglages = {
-  agence: string; plafond: number; retention: number;
+  agence: string; plafond: number; retention: number; sentiment: boolean;
   moteurs: Record<MoteurId, ReglageMoteur>;
   cles: Record<MoteurId, boolean>;
   base: { octets: number; maximum: number; reponses: number };

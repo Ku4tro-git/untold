@@ -64,7 +64,7 @@ for (const [nom, id] of Object.entries(clients)) {
   noms.set(id, court);
   fiche.questions.forEach((q, i) => noms.set(q.id, `q${i + 1}`));
   fiche.marques.forEach((m, i) => noms.set(m.id, `m${i + 1}-${court}`));
-  for (const chemin of ["/terrain", "/trophees", "/missions"]) ranger(`${court}-jeu`, `${base}${chemin}`, await lire(`${base}${chemin}`));
+  for (const chemin of ["/terrain", "/trophees", "/missions", "/plan", "/reperes", "/affirmations"]) ranger(`${court}-jeu`, `${base}${chemin}`, await lire(`${base}${chemin}`));
   for (const chemin of ["", "/avancement", "/partages", "/acces"]) ranger(`${court}-fiche`, `${base}${chemin}`, await lire(`${base}${chemin}`));
   const themes = [null, ...new Set(fiche.questions.map((q) => q.theme ?? ""))];
   const releves = await lire<DateReleve[]>(`${base}/releves`);
@@ -80,7 +80,7 @@ for (const [nom, id] of Object.entries(clients)) {
     const s = await lire<VueSources>(`${base}/sources?${filtres}`);
     ranger(`${court}-sources`, cle("sources"), s);
     if (moteur === "tous" && theme === null) for (const { domaine } of s.sources) ranger(`${court}-sources`, `${cle("pages")}&domaine=${domaine}`, await lire(`${base}/pages?${filtres}&domaine=${domaine}`));
-    for (const vue of ["recherches", "verbatims", "ecart"]) ranger(`${court}-${vue}`, cle(vue), await lire(`${base}/${vue}?${filtres}`));
+    for (const vue of ["recherches", "verbatims", "ecart", "sentiment"]) ranger(`${court}-${vue}`, cle(vue), await lire(`${base}/${vue}?${filtres}`));
   };
   const periodes = ["dernier", "30", "90", "365"];
   for (const theme of themes) for (const periode of periodes) for (const moteur of ["tous", "chatgpt", "gemini", "claude"]) await enregistrer(periode, moteur, theme);

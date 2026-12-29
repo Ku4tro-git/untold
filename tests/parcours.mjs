@@ -210,7 +210,7 @@ const photo = async (page, nom, entiere = true) => {
     return o;
   };
   const onglet = (page) => `/clients/${id}/${page}`;
-  const pages = { clients: "/", apercu: `/clients/${id}`, recherches: onglet("questions"), sources: onglet("sources"), concurrents: onglet("concurrents"), terrain: onglet("terrain"), trophees: onglet("trophees"), missions: onglet("missions"), verbatims: onglet("verbatims"), ecart: onglet("ecart"), robots: onglet("robots"), fiche: onglet("fiche"), nouveau: "/nouveau", depenses: "/depenses", equipe: "/equipe", reglages: "/reglages", journal: "/journal", compte: "/compte", legal: "/confidentialite", introuvable: "/nulle-part" };
+  const pages = { clients: "/", apercu: `/clients/${id}`, recherches: onglet("questions"), sources: onglet("sources"), concurrents: onglet("concurrents"), terrain: onglet("terrain"), trophees: onglet("trophees"), missions: onglet("missions"), plan: onglet("plan"), sentiment: onglet("sentiment"), verbatims: onglet("verbatims"), ecart: onglet("ecart"), robots: onglet("robots"), fiche: onglet("fiche"), nouveau: "/nouveau", depenses: "/depenses", equipe: "/equipe", reglages: "/reglages", journal: "/journal", compte: "/compte", legal: "/confidentialite", introuvable: "/nulle-part" };
   const { questions } = (await admin.lire(`/api/clients/${id}`)).corps;
   pages.question = `/clients/${id}/questions/${questions.find((q) => q.texte.includes("suspendu")).id}`;
 
@@ -434,6 +434,36 @@ const photo = async (page, nom, entiere = true) => {
       await mission.getByText("donnera la première mesure").waitFor();
       verifier(true, "une case devient une mission, puis attend sa mesure");
       await photo(page, "24-missions");
+      // Le plan : une action se suit, passe à "faite", et se retrouve sur la courbe.
+      await versOnglet("Plan d'actions");
+      const actions = page.locator(".plan button");
+      await actions.filter({ hasText: "Répondre aux critiques sur les prix" }).click();
+      const tache = page.getByRole("dialog");
+      await tache.getByLabel("Lire les phrases concernées dans Sentiment").check();
+      verifier((await tache.getByLabel("Statut").inputValue()) === "en_cours", "cocher une étape met l'action en cours");
+      await tache.getByLabel("Responsable").selectOption({ label: "Noé" });
+      await tache.getByLabel("Échéance").fill(new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10));
+      await photo(page, "25-action", false);
+      await tache.getByRole("button", { name: "Enregistrer" }).click();
+      await page.getByText("Action enregistrée").waitFor();
+      verifier(/Noé, pour le .*1 étape sur 5/.test((await actions.filter({ hasText: "Répondre aux critiques sur les prix" }).innerText()).replace(/\s+/g, " ")), "l'action garde sa personne, sa date et ses étapes");
+      await actions.filter({ hasText: "Être nommé plus souvent par Gemini" }).click();
+      await tache.getByRole("button", { name: /pistes dans Missions/ }).click();
+      await page.getByRole("heading", { name: "À prendre" }).waitFor();
+      verifier((await page.locator(".choix [aria-pressed=true]").innerText()) === "Questions", "une action ouvre les missions sur le bon genre de piste");
+      await versOnglet("Aperçu");
+      await page.locator(".action-posee").first().waitFor();
+      verifier((await page.locator(".courbe").first().locator(".action-posee").count()) === 3 && (await page.locator(".actions-posees").innerText()).includes("Déclarer le plan du site"), "les actions terminées se posent sur la courbe à leur date");
+      await page.locator(".courbe").first().screenshot({ path: `${CAPTURES}/courbe-actions.png` });
+      // Le sentiment : un thème filtre les phrases, un rapprochement faux s'écarte.
+      await versOnglet("Sentiment");
+      const reproches = page.locator(".verbatims li");
+      const avantTheme = await reproches.count();
+      await page.locator(".themes").getByRole("button", { name: "Prix", exact: true }).click();
+      verifier((await reproches.count()) < avantTheme && (await reproches.first().innerText()).includes("devis souvent plus élevés"), "un thème ne garde que ses phrases");
+      await page.getByRole("button", { name: "Écarter ce rapprochement" }).click();
+      await page.getByText("1 rapprochement écarté").waitFor();
+      verifier((await page.locator(".desaccords li").count()) === 0, "un rapprochement écarté quitte la liste");
       await versOnglet("Terrain");
       await page.getByRole("button", { name: /(Fixer un|Changer l')objectif/ }).click();
       await page.getByLabel("Cases à tenir").selectOption(String(faites + 2));
@@ -532,6 +562,7 @@ const photo = async (page, nom, entiere = true) => {
   verifier((await page.getByRole("link", { name: "Fiche", exact: true }).count()) === 0, "un compte client ne voit pas la fiche");
   verifier((await page.getByText(/GEO|hors de la fiche|Escaldre/).count()) === 0, "un compte client ne voit ni le filtre ni les marques non déclarées");
   verifier((await page.getByRole("link", { name: "Missions", exact: true }).count()) === 0 && (await page.locator(".projets").count()) === 0, "un compte client ne voit ni les missions ni une liste d'un seul site");
+  verifier((await page.getByRole("link", { name: /^(Plan d'actions|Sentiment)$/ }).count()) === 0 && (await page.locator(".action-posee").count()) === 0, "un compte client ne voit ni le plan, ni le sentiment, ni les actions sur la courbe");
   verifier((await page.getByLabel("Période", { exact: true }).inputValue()) === "30", "un compte client ouvre sur trente jours");
   for (const nom of ["terrain", "trophees", "recherches", "concurrents", "sources", "verbatims", "robots"]) {
     await aller(page, pages[nom]);

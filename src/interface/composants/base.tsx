@@ -27,7 +27,7 @@ export const BoutonIcone = ({ nom, icone, onClick, deplie }: { nom: string; icon
 
 type PropsChamp = {
   libelle: string; valeur: string; onChange: (valeur: string) => void; aide?: ComponentChildren; lignes?: number; requis?: boolean;
-  type?: "text" | "number" | "email"; min?: number; max?: number; pas?: number; suffixe?: string; autocomplete?: string; largeur?: "court" | "moyen"; maxLength?: number; inactif?: boolean;
+  type?: "text" | "number" | "email" | "date"; min?: number; max?: number; pas?: number; suffixe?: string; autocomplete?: string; largeur?: "court" | "moyen"; maxLength?: number; inactif?: boolean;
 };
 export function Champ({ libelle, valeur, onChange, aide, lignes, requis, inactif, suffixe, largeur, pas, autocomplete = "off", type = "text", ...reste }: PropsChamp) {
   const id = useId();
@@ -40,7 +40,7 @@ export function Champ({ libelle, valeur, onChange, aide, lignes, requis, inactif
       <label for={id}>{libelle}</label>
       {lignes ? <textarea rows={lignes} {...commun} /> : (
         <span class={suffixe ? "avec-suffixe" : undefined}>
-          {type === "number" ? <input type="number" step={pas} inputmode="decimal" {...commun} /> : type === "email" ? <input type="email" {...commun} /> : <input type="text" {...commun} />}
+          {type === "number" ? <input type="number" step={pas} inputmode="decimal" {...commun} /> : type === "email" ? <input type="email" {...commun} /> : type === "date" ? <input type="date" {...commun} /> : <input type="text" {...commun} />}
           {suffixe && <span class="suffixe">{suffixe}</span>}
         </span>
       )}

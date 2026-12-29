@@ -6,7 +6,7 @@ import { FICHES, MOTEURS } from "../../commun/moteurs.ts";
 import { comparer } from "../../commun/statistiques.ts";
 import type { Compte, Ecart, MarqueGeo, Mesure, Periode, Pointage } from "../../commun/types.ts";
 import { Avis, Selection } from "../composants/base.tsx";
-import { Courbe } from "../composants/courbe.tsx";
+import { Courbe, type Repere } from "../composants/courbe.tsx";
 import { Camembert, Histogramme } from "../composants/graphiques.tsx";
 import { NomMoteur } from "../composants/moteur.tsx";
 import { Signal, Suite, Traits, useColonne } from "../composants/traits.tsx";
@@ -137,7 +137,7 @@ export const QuiEstNomme = ({ p, children }: { p: Pointage; children?: Component
 );
 
 /** La marque du client face aux autres, relevé par relevé. */
-export function Evolution({ p, comparees = "suivies" }: { p: Pointage; comparees?: Comparees }) {
+export function Evolution({ p, comparees = "suivies", reperes }: { p: Pointage; comparees?: Comparees; reperes?: Repere[] }) {
   const { marques, evolution, toutes } = lire(p, comparees);
   const grises = toutes && marques.some((m) => m.suivie === false && m.n > 0);
   return (
@@ -145,7 +145,7 @@ export function Evolution({ p, comparees = "suivies" }: { p: Pointage; comparees
       <h2>Indice de visibilité{evolution.length > 1 && <span class="discret">{evolution.length} relevés</span>}</h2>
       <p class="aide">Sur 100 réponses, combien nomment la marque</p>
       {evolution.length < 2 ? <p class="discret">La courbe commence au deuxième relevé</p>
-        : <Courbe evolution={evolution} marques={marques} note={`Bande verte : marge d'erreur de ${p.client.nom}${grises ? ". Tirets : marques hors de la fiche." : ""}`} />}
+        : <Courbe evolution={evolution} marques={marques} {...(reperes && { reperes })} note={`Bande verte : marge d'erreur de ${p.client.nom}${grises ? ". Tirets : marques hors de la fiche." : ""}`} />}
     </section>
   );
 }

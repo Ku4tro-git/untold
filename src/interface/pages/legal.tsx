@@ -42,12 +42,12 @@ export const Confidentialite = () => (
     <p>Pour chaque compte : un nom, une adresse électronique, un rôle, la partie publique des clés d'accès, le type d'appareil et la date de dernière activité. Le mot de passe est transformé dans le navigateur et n'est jamais transmis ni conservé. L'empreinte ou le visage, demandés par une clé d'accès, restent sur l'appareil.</p>
     <p>Au choix d'un mot de passe, cinq caractères de son empreinte sont comparés à la liste des fuites connues tenue par Have I Been Pwned. Ils ne permettent pas de retrouver le mot de passe et ne sont liés à aucun compte.</p>
     <p>Le journal garde un an les actions effectuées, avec le pays et une empreinte de l'adresse IP qui ne permet pas de la relire.</p>
-    <p>Une mission garde le nom de la personne qui l'a prise. L'application n'en tire ni classement ni décompte par personne.</p>
+    <p>Une mission ou une action garde le nom de la personne qui s'en charge. L'application n'en tire ni classement ni décompte par personne.</p>
     <p>Les réponses des moteurs d'IA peuvent citer des personnes. Leur texte s'efface après la durée fixée dans les réglages, un an au départ.</p>
     <h2>Base légale et durées</h2>
     <p><AFaire>Base légale de chaque traitement, durées de conservation retenues</AFaire></p>
     <h2>Destinataires et transferts</h2>
-    <p>Les questions sont envoyées à OpenAI, Google et Anthropic, sans aucune donnée sur les comptes. L'application et sa base sont hébergées par Cloudflare. {CHEZ_GITHUB && "GitHub sert les pages et enregistre à ce titre l'adresse IP des visiteurs. "}<AFaire>Contrats de sous-traitance, garanties de transfert hors de l'Union européenne</AFaire></p>
+    <p>Les questions sont envoyées à OpenAI, Google et Anthropic, sans aucune donnée sur les comptes. L'un d'eux relit les phrases qui nomment une marque pour en classer le ton, et les compare à des passages publics de son site. L'application et sa base sont hébergées par Cloudflare. {CHEZ_GITHUB && "GitHub sert les pages et enregistre à ce titre l'adresse IP des visiteurs. "}<AFaire>Contrats de sous-traitance, garanties de transfert hors de l'Union européenne</AFaire></p>
     <h2>Cookies et stockage</h2>
     <p>Aucun cookie. Une fois connecté, le navigateur garde une clé et un jeton de session, nécessaires à la connexion et effacés à la déconnexion. Le choix du thème clair ou sombre y reste aussi, avec le numéro du dernier relevé vu pour chaque site. Aucune mesure d'audience, aucun traceur publicitaire : il n'y a donc pas de bandeau.</p>
     <h2>Vos droits</h2>

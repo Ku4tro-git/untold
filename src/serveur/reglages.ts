@@ -8,12 +8,14 @@ export type Reglages = {
   plafond: number;
   /** Au-delà de ce nombre de jours, le texte des réponses est effacé et les mesures restent. */
   retention: number;
+  /** Faire lire à un modèle économique le ton des réponses qui nomment le client. */
+  sentiment: boolean;
   moteurs: Record<MoteurId, ReglageMoteur>;
 };
 
 export function reglagesParDefaut(): Reglages {
   return {
-    agence: "", plafond: 30, retention: 365,
+    agence: "", plafond: 30, retention: 365, sentiment: true,
     moteurs: { chatgpt: reglageParDefaut("chatgpt"), gemini: reglageParDefaut("gemini"), claude: reglageParDefaut("claude") },
   };
 }

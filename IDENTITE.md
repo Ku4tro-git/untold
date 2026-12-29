@@ -86,6 +86,8 @@ Un concurrent prend la première couleur libre en entrant dans la fiche et la ga
 
 Sur la courbe, le client a une ligne deux fois plus épaisse que les autres, posée sur sa marge d'erreur. Les lignes sont lissées entre deux relevés sans jamais dépasser une valeur mesurée. Un trait continu désigne une marque qui a sa couleur, un trait interrompu une marque grise. Dans l'histogramme par catégorie, le vert est au client et le gris à l'ensemble des concurrents. Un contour en tirets, sans couleur, compte les réponses qui ne citent aucune source. Dans une réponse, une marque suivie est soulignée, une marque hors de la fiche l'est en pointillé.
 
+Dans l'onglet Sentiment, la barre des tons emprunte les couleurs d'état : hausse pour favorable, alerte pour une réserve, baisse pour une critique, gris pour neutre. L'ordre ne change jamais et les nombres sont écrits à côté. Sur la courbe, une action terminée est un trait vertical pointillé, gris, avec un numéro repris dans la liste en dessous.
+
 Tous les textes dépassent un contraste de 4,5 sur leur fond, tous les traits un contraste de 3. Les sept couleurs se distinguent deux à deux dans les deux thèmes, pour une vision courante comme pour une personne qui ne perçoit pas le rouge ou le vert. `tests/couleurs.test.ts` le mesure : pour changer une teinte, modifiez `src/interface/style.css`, puis lancez les tests.
 
 ## Typographie

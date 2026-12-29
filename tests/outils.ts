@@ -56,7 +56,7 @@ export type Banc = {
   fermer: () => Promise<void>;
 };
 
-export async function demarrer(options: { limites?: number; variables?: Record<string, string>; chemin?: string; port?: number; commeEnLigne?: boolean } = {}): Promise<Banc> {
+export async function demarrer(options: { limites?: number; variables?: Record<string, string>; chemin?: string; port?: number; commeEnLigne?: boolean; sentiment?: boolean } = {}): Promise<Banc> {
   const appels: Appel[] = [];
   let moteur: FauxMoteur = () => ({ statut: 500, json: {} });
   const limite = options.limites ?? 100_000;
@@ -96,6 +96,8 @@ export async function demarrer(options: { limites?: number; variables?: Record<s
     await db.prepare("CREATE TRIGGER essais AFTER INSERT ON clients BEGIN UPDATE clients SET repetitions = 3, a_classer = 0 WHERE id = NEW.id; END").run();
     await db.prepare("CREATE TRIGGER essais_classement AFTER UPDATE OF a_classer ON clients WHEN NEW.a_classer = 1 BEGIN UPDATE clients SET a_classer = 0 WHERE id = NEW.id; END").run();
   }
+  // La lecture du ton part d'elle-même après chaque relevé : seuls ses propres essais la laissent faire.
+  if (!options.sentiment) await db.prepare("INSERT INTO reglages (cle, valeur) VALUES ('sentiment_pause', '9000000000000')").run();
   return {
     page: options.variables?.INTERFACE || PAGE, mf, db, appels,
     repondreAvec: (m) => { moteur = m; },

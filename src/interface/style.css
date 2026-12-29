@@ -151,7 +151,7 @@ form > * + *, form section > * + * { margin-top: 20px; }
 form section + section { margin-top: 40px; }
 form h2 + .aide { margin-top: 4px; }
 .colonne { max-width: 640px; }
-.champ { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.champ { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
 .champ > label, legend { font-size: 14px; line-height: 20px; font-weight: 500; padding: 0; }
 .champ.moyen { flex: 0 1 260px !important; max-width: 260px; }
 input:not([type="checkbox"], .invisible), textarea, select {
@@ -259,6 +259,14 @@ th, td { padding: 0; } th { font-weight: 400; } thead th { color: var(--texte-3)
 /* Part de chaque genre de site : une seule teinte neutre, le bleu pour le site du client */
 .parts li { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px 24px; align-items: center; padding: 8px 0; } .parts .lien { text-decoration: none; } .parts .lien:hover { text-decoration: underline; } .parts [aria-pressed="true"] { font-weight: 500; text-decoration: underline; } .parts strong { text-align: right; } .parts .piste { grid-column: 1 / -1; grid-row: 2; height: 8px; background: none; } .parts .piste .faite { background: var(--neutre); } .parts .du-client .piste .faite { background: var(--cite); } .parts .discret { grid-column: 1 / -1; }
 
+/* Le ton des réponses : trois couleurs d'état et un gris, toujours dans le même ordre, avec les nombres écrits à côté */
+.positif { --ton: var(--hausse); } .neutre { --ton: var(--neutre); } .reserve { --ton: var(--alerte); } .negatif { --ton: var(--baisse); }
+.resume-tons { font-size: 17px; line-height: 24px; text-wrap: pretty; } .resume-tons strong { font-size: 26px; line-height: 32px; } .bloc .legende { margin: 12px 0; }
+.pastille-ton { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--ton); } .ton-de-phrase .pastille-ton { margin-right: 8px; }
+.tons li { display: grid; gap: 4px 24px; align-items: center; padding: 8px 0; } .tons li > strong { font-weight: 500; } .barre-tons { display: flex; gap: 2px; height: 12px; min-width: 0; } .barre-tons > span { flex: 0 0 2px; background: var(--ton); }
+.deux-themes { row-gap: 24px; } .deux-themes h3 { display: flex; gap: 8px; margin-bottom: 8px; } .parts.themes li { grid-template-columns: minmax(0, 1fr) 48px; } .parts.themes .piste { grid-column: 1 / -1; grid-row: 2; } .parts.themes .discret { grid-column: 1 / -1; grid-row: 3; }
+.desaccords li { display: grid; gap: 16px 48px; padding: 20px 0; border-bottom: 1px solid var(--filet); } .desaccords h3 { color: var(--texte-3); font-size: 14px; line-height: 20px; font-weight: 400; } .desaccords blockquote { margin: 4px 0 8px; } .desaccords li > div { min-width: 0; overflow-wrap: anywhere; } .desaccords ~ .lien, .bloc .aide ~ .ecartes, .ecartes ~ .lien { margin-top: 16px; } .desaccords li > .lien { justify-self: start; padding: 4px 0; font-size: 14px; }
+
 /* Une marque ou un thème par ligne, un moteur par colonne. La valeur la plus haute se lit à sa graisse. */
 .matrice th:first-child { overflow-wrap: anywhere; } .matrice th, .matrice td { padding: 8px 0 8px 12px; border-bottom: 1px solid var(--filet); } .matrice th:first-child { padding-left: 0; } .matrice thead th { padding-top: 0; vertical-align: bottom; } .matrice td { color: var(--texte-2); white-space: nowrap; } .matrice .haute { color: var(--texte); font-weight: 500; } .matrice .nulle { color: var(--texte-3); font-weight: 400; } .matrice .cliente > th, .matrice th[scope="row"] .lien { text-decoration: none; } .matrice .cliente > th { font-weight: 500; } .matrice .cliente > *, .matrice td.cliente { background: var(--marge); } .matrice .cliente > th { box-shadow: -8px 0 0 var(--marge); } .matrice .cliente > td:last-child, .matrice td.cliente { box-shadow: 8px 0 0 var(--marge); } .matrice th[scope="row"] .lien:hover { text-decoration: underline; }
 
@@ -346,6 +354,12 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 .mesures dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } .mission > .mesures > p:first-child { margin: 0 0 12px; color: var(--texte-2); } .mesures dt { color: var(--texte-3); font-size: 14px; line-height: 20px; margin-bottom: 8px; } .mesures dd { display: grid; gap: 8px; } .mesures dd p { font-size: 14px; line-height: 20px; color: var(--texte-2); } .mesures strong { font-size: 17px; color: var(--texte); } .mesures dd p > .discret { display: block; } .mesures > .discret { margin-top: 12px; }
 .pistes button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; width: 100%; padding: 16px 0; border: 0; border-bottom: 1px solid var(--filet); background: none; text-align: left; } .pistes .intitule { font-size: 17px; line-height: 24px; text-wrap: pretty; } .pistes button:hover .intitule { text-decoration: underline; text-decoration-color: var(--neutre); text-underline-offset: 3px; } .pistes .enjeu { color: var(--texte-3); font-size: 14px; line-height: 24px; white-space: nowrap; } .pistes .enjeu strong { color: var(--texte); } .pistes .raison { grid-column: 1 / -1; color: var(--texte-2); font-size: 14px; line-height: 20px; max-width: 84ch; }
 
+/* Le plan d'actions */
+.chapeau + .contenu > .choix:first-child { margin-top: 16px; } .choix + .bloc { margin-top: 32px; }
+.plan .etat { grid-column: 1 / -1; color: var(--texte-3); font-size: 14px; line-height: 20px; } .plan .etat .alerte { font-weight: 500; margin-left: 12px; }
+.reperes-action { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 16px 0; } .reperes-action dt { color: var(--texte-3); font-size: 14px; line-height: 20px; }
+.etapes h3 { margin: 0 0 8px; } .etapes h3 .discret { margin-left: 8px; font-weight: 400; } .etapes .case { padding: 4px 0; }
+
 /* Les trophées : le signe, et la phrase qui l'a gagné */
 .signature { height: auto; } .signature .barre-du-compte { stroke: var(--client); stroke-width: 4; fill: none; } .signature .cadre-du-theme { stroke: var(--client); stroke-width: 2; fill: none; }
 .trophees li, .a-gagner li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 20px; padding: 24px 0; border-bottom: 1px solid var(--filet); } .trophees blockquote { margin: 4px 0 8px; max-width: 64ch; } .trophees h3 { font-size: 17px; line-height: 24px; } .trophees a { text-decoration: none; } .trophees a:hover { text-decoration: underline; }
@@ -378,6 +392,8 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 .courbe .grille { stroke: var(--filet); } .courbe .axe { fill: var(--texte-3); font-size: 13px; } .courbe .marge { fill: var(--marge); }
 .ligne { fill: none; stroke: var(--couleur, var(--neutre)); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; } .ligne.cliente { stroke-width: 3.5; }
 .courbe .nom { fill: var(--texte-2); font-size: 14px; } .courbe .nom.cliente { fill: var(--texte); font-weight: 500; }
+.action-posee line { stroke: var(--texte-3); stroke-dasharray: 2 4; } .action-posee text { fill: var(--texte-2); font-size: 13px; }
+.actions-posees { margin-top: 16px; } .actions-posees h3 { margin-bottom: 4px; font-size: 14px; line-height: 20px; } .actions-posees li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 0 8px; padding: 4px 0; font-size: 14px; line-height: 20px; } .actions-posees li > span:first-child { color: var(--texte-3); } .actions-posees > .lien { padding: 4px 0; font-size: 14px; }
 .renvoi-ligne { fill: none; stroke: var(--neutre); stroke-width: 1; } .viseur { stroke: var(--neutre); }
 .point { fill: var(--couleur, var(--neutre)); stroke: var(--page); stroke-width: 2; }
 .cles { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; font-size: 14px; line-height: 20px; color: var(--texte-2); } .cles li { display: flex; align-items: center; gap: 8px; }
@@ -471,6 +487,7 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
   .totaux strong { font-size: 26px; line-height: 32px; } .totaux .nomme .total strong { font-size: 44px; line-height: 48px; }
   .bilan tr:not(.nomme, .cite) > * { padding-block: 12px; } .bilan th > span:not(.titre) { font-size: 14px; line-height: 20px; }
   .questions thead td { width: auto !important; } .questions thead th:not(.chiffre, .total) { width: 104px; } .questions .chiffre { display: table-cell; } .questions thead .chiffre { width: 88px; } .questions thead .total { width: 80px !important; } .questions .depliee { display: table-row; } .questions .depliee td { display: table-cell; padding: 8px 0 32px; } .questions .ouverte tr:first-child > * { border-bottom: 0; }
+  .tons li { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr); } .desaccords li { grid-template-columns: repeat(2, minmax(0, 1fr)); } .reperes-action { grid-template-columns: repeat(4, auto); }
   .parts li { grid-template-columns: 224px minmax(0, 1fr) 56px 184px; padding: 4px 0; } .parts .piste, .parts .discret { grid-column: auto; grid-row: auto; }
   .matrice th, .matrice td { padding-left: 24px; } .matrice .grand-ecran { display: table-cell; } .grand-ecran-ligne { display: inline; } .filtres > .cherche { flex: 0 1 200px; margin: 0 0 0 auto; }
   .liste.ecarts td.principal { width: 56%; } .robots td.principal { width: 24% !important; } .robots td:nth-child(2) { width: 44%; }

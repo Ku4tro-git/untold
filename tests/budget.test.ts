@@ -210,13 +210,13 @@ describe("Base de données", () => {
   });
 
   it("efface les textes anciens avant d'être pleine, sans toucher au dernier mois", async (t) => {
-    const e = await preparer(t, { questions: 4, moteurs: ["gemini"], repetitions: 1, variables: { TAILLE_BASE_MO: "0.5" } });
+    const e = await preparer(t, { questions: 4, moteurs: ["gemini"], repetitions: 1, variables: { TAILLE_BASE_MO: "0.55" } });
     e.banc.repondreAvec(() => ({ json: reponseGemini("a ".repeat(15_000)) }));
     await relever(e, 3);
     await e.banc.db.prepare("UPDATE reponses SET cree_le = cree_le - 60 * 86400000 WHERE rowid % 2 = 0").run();
     const taille = async (): Promise<number> => (await e.banc.db.prepare("SELECT 1").all()).meta.size_after;
     const avant = await taille();
-    assert.ok(avant > 0.4e6 && avant < 0.48e6, `${avant}`);
+    assert.ok(avant > 0.44e6 && avant < 0.53e6, `${avant}`);
     const nuit = new Date();
     nuit.setUTCHours(2, 17, 0, 0);
     await e.banc.passer(nuit.getTime());

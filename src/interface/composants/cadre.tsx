@@ -25,9 +25,11 @@ export const PiedLegal = () => (
 const ONGLETS: ReadonlyArray<{ page: string; nom: string; aussi?: string; agence?: true }> = [
   { page: "", nom: "Aperçu" },
   { page: "/terrain", nom: "Terrain", aussi: "/trophees" },
-  // Réservés à l'agence : son travail en cours, et la fiche qui permet de tout modifier.
+  // Réservés à l'agence : par où commencer, son travail en cours, le ton des réponses, et la fiche qui permet de tout modifier.
+  { page: "/plan", nom: "Plan d'actions", agence: true },
   { page: "/missions", nom: "Missions", agence: true },
   { page: "/questions", nom: "Query fan-outs", aussi: "/verbatims" },
+  { page: "/sentiment", nom: "Sentiment", agence: true },
   { page: "/sources", nom: "Sources", aussi: "/robots" },
   { page: "/concurrents", nom: "Concurrents", aussi: "/ecart" },
   { page: "/fiche", nom: "Fiche", agence: true },

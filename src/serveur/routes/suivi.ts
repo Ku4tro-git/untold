@@ -2,7 +2,7 @@
 
 import { assainir } from "../../commun/marqueurs.ts";
 import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
-import { lirePlage, PERIODES, type Avancement, type ControleAcces, type DateReleve, type DetailQuestion, type Filtres, type LigneExport, type PageSource, type Periode, type Plage, type Pointage, type Rapport, type Reponse, type SourceReponse, type VueAcces } from "../../commun/types.ts";
+import { lirePlage, PERIODES, type Avancement, type ControleAcces, type DateReleve, type DetailQuestion, type Filtres, type LigneExport, type PageSource, type Periode, type Plage, type Pointage, type Rapport, type Reponse, type SourceReponse, type VueAcces, type VueAffirmations, type VueSentiment } from "../../commun/types.ts";
 import { controlerAcces } from "../acces.ts";
 import { analyser, versConnu, versMarque, type LigneGeo, type LigneMarque } from "../analyse.ts";
 import { DEMANDER_ARBITRAGE } from "../jeu.ts";
@@ -12,9 +12,10 @@ import { calculerEcart, calculerRecherches, calculerSources, calculerVerbatims }
 import { introuvable, Refus } from "../refus.ts";
 import { interrompre, lancerReleve, NOMS_CONNUS, noterNouveaute } from "../releves.ts";
 import { chargerReglages } from "../reglages.ts";
+import { calculerAffirmations, calculerSentiment, direArret } from "../sentiment.ts";
 import { AGENCE, Brut, route, TOUS, type Contexte, type Route } from "../routeur.ts";
 import { empreinte, identifiant } from "../securite/jetons.ts";
-import { choix, jeton, liste, objet, texte, texteLong } from "../valider.ts";
+import { booleen, choix, jeton, liste, objet, texte, texteLong } from "../valider.ts";
 import { cadrer, calculerPointage, COLONNES_RELEVE, DANS_LA_TRANCHE, estToute, lierA, listerReleves, pourLecteur, versReleve, vueGardee, type Client } from "../vues.ts";
 
 async function lireClient(c: Contexte): Promise<Client> {
@@ -56,7 +57,7 @@ async function lireDemande(c: Contexte): Promise<{ client: Client; filtres: Filt
 }
 
 /** Un onglet : une vue calculée pour ces filtres, gardée en base jusqu'à la prochaine donnée. */
-const garder = (c: Contexte, nom: string, { client, filtres }: { client: Client; filtres: Filtres }, calculer: typeof calculerPointage | typeof calculerSources | typeof calculerRecherches | typeof calculerVerbatims | typeof calculerEcart): Promise<string> =>
+const garder = (c: Contexte, nom: string, { client, filtres }: { client: Client; filtres: Filtres }, calculer: typeof calculerPointage | typeof calculerSources | typeof calculerRecherches | typeof calculerVerbatims | typeof calculerEcart | typeof calculerSentiment): Promise<string> =>
   vueGardee(c.db, client.id, `${nom}:${filtres.periode}:${filtres.comparer ?? ""}:${filtres.moteur}${filtres.theme === null ? "" : `:${filtres.theme}`}`, c.maintenant, () => calculer(c.db, client, filtres, c.maintenant));
 
 type LigneReponse = {
@@ -89,6 +90,46 @@ export const routesSuivi: Route[] = [
   }),
   route("GET", "/api/clients/:clientId/ecart", {
     acces: TOUS, agir: async (c) => new Brut(await garder(c, "ecart", await lireDemande(c), calculerEcart)),
+  }),
+  // Réservé à l'agence : une critique se lit et se vérifie avant d'être montrée à un client.
+  route("GET", "/api/clients/:clientId/sentiment", {
+    acces: AGENCE,
+    async agir(c): Promise<VueSentiment> {
+      const demande = await lireDemande(c);
+      const vue = JSON.parse(await garder(c, "sentiment", demande, calculerSentiment)) as Omit<VueSentiment, "arret">;
+      return { ...vue, arret: vue.attente > 0 ? await direArret(c.env, demande.client.id, c.maintenant) : null };
+    },
+  }),
+  route("GET", "/api/clients/:clientId/affirmations", {
+    acces: AGENCE,
+    async agir(c): Promise<Brut> {
+      const client = await lireClient(c);
+      return new Brut(await vueGardee(c.db, client.id, "affirmations", c.maintenant, (): Promise<VueAffirmations> => calculerAffirmations(c.db, client, c.maintenant)));
+    },
+  }),
+  // Le site n'est pas à jour, ou le rapprochement est faux : l'agence écarte le passage, pour toutes les phrases qu'il contredit.
+  route("PATCH", "/api/clients/:clientId/affirmations/:affirmationId", {
+    acces: AGENCE, corps: objet({ ecartee: { nom: "Écartée", lire: booleen } }),
+    async agir({ db, param, corps, maintenant }) {
+      const [touchees] = await db.batch([
+        db.prepare("UPDATE affirmations SET ecartee_le = ?3 WHERE client_id = ?1 AND verdict = 'contredite' AND (url, preuve) = (SELECT url, preuve FROM affirmations WHERE client_id = ?1 AND id = ?2)")
+          .bind(param("clientId"), param("affirmationId"), corps.ecartee ? maintenant : null),
+        db.prepare("UPDATE clients SET version_donnees = version_donnees + 1 WHERE id = ?1").bind(param("clientId")),
+      ]);
+      if (touchees!.meta.changes < 1) throw introuvable();
+    },
+  }),
+  // Relire le site après l'avoir corrigé. La lecture est gratuite, la comparaison qui suit passe par le plafond.
+  route("POST", "/api/clients/:clientId/affirmations/relire", {
+    acces: AGENCE, sensible: true,
+    async agir(c) {
+      const client = await lireClient(c);
+      await c.db.batch([
+        c.db.prepare("DELETE FROM pages_site WHERE client_id = ?1").bind(client.id),
+        c.db.prepare("UPDATE affirmations SET verdict = NULL, preuve = NULL, url = NULL, essais = 0 WHERE client_id = ?1").bind(client.id),
+        c.db.prepare("UPDATE clients SET version_donnees = version_donnees + 1 WHERE id = ?1").bind(client.id),
+      ]);
+    },
   }),
   // Les dates proposées dans les filtres. Un an de relevés quotidiens tient dans la limite.
   route("GET", "/api/clients/:clientId/releves", {

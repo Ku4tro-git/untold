@@ -2,17 +2,24 @@
 
 import { MOTEURS, profilDe, reglageParDefaut, type MoteurId } from "../commun/moteurs.ts";
 import { auDessus, juger } from "../commun/mesure.ts";
-import type { DetailQuestion, MesureMission, VueMissions, VueTerrain } from "../commun/types.ts";
+import type { DetailQuestion, MesureMission, VueMissions, VuePlan, VueTerrain } from "../commun/types.ts";
 import { CONSIGNE, familleDe } from "../commun/familles.ts";
 import { CleLogicielle, reponseGemini, trois, Visiteur, type Appel, type Banc, type FauxMoteur } from "../../tests/outils.ts";
-import { CLIENTS, hasard, repondre } from "./scenario.ts";
+import { CONSIGNE_AFFIRMATIONS } from "../commun/affirmations.ts";
+import { CONSIGNE_TON } from "../commun/sentiment.ts";
+import { CLIENTS, hasard, lireHumeur, repondre } from "./scenario.ts";
 
 const JOUR = 86_400_000;
 export const SEMAINES = 9;
 
-/** Fichiers lus sur les sites des clients : seul robots.txt existe, quand le scénario en donne un. */
+/** Fichiers lus sur les sites des clients : robots.txt, quand le scénario en donne un, et quelques pages qui se renvoient l'une à l'autre. */
 function servirSite({ hote, chemin }: Appel): { statut: number; texte: string; entetes: Record<string, string> } {
   const robots = CLIENTS.find((c) => hote === c.domaine || hote === `www.${c.domaine}`)?.robots;
+  const pages = CLIENTS.find((c) => hote === c.domaine || hote === `www.${c.domaine}`)?.pages;
+  if (pages?.[chemin]) {
+    const liens = Object.keys(pages).map((p) => `<a href="${p}">Voir</a>`).join("");
+    return { statut: 200, texte: `<!doctype html><html lang="fr"><body>${liens}${pages[chemin].map((p) => `<p>${p}</p>`).join("")}</body></html>`, entetes: { "content-type": "text/html" } };
+  }
   return chemin === "/robots.txt" && robots ? { statut: 200, texte: robots, entetes: { "content-type": "text/plain" } } : { statut: 404, texte: "Introuvable", entetes: { "content-type": "text/plain" } };
 }
 
@@ -45,6 +52,18 @@ export function moteursFictifs(avancee: () => number): FauxMoteur {
     const { moteur, question } = questionDe(appel);
     if (question.startsWith(CONSIGNE)) {
       return trois([...question.matchAll(/^(\d+)\. (.+)$/gm)].map(([, n, texte]) => `${n}: ${familleDe(texte!)}`).join("\n"))(appel);
+    }
+    if (question.startsWith(CONSIGNE_TON)) {
+      const reponses = question.split(/^Réponse \d+$/m).slice(1).map((r) => [...r.matchAll(/^\d+\. (.+)$/gm)].map(([, p]) => p!));
+      return trois(JSON.stringify({ lectures: reponses.map((phrases, i) => ({ reponse: i + 1, ...lireHumeur(phrases) })) }))(appel);
+    }
+    if (question.startsWith(CONSIGNE_AFFIRMATIONS)) {
+      const [phrases, passages] = question.split("Phrases des assistants")[1]!.split("Passages du site").map((l) => [...l.matchAll(/^\d+\. (.+)$/gm)].map(([, p]) => p!)) as [string[], string[]];
+      const contradictions = CLIENTS.flatMap((c) => c.erreurs).flatMap(([dit, ecrit]) => {
+        const passage = passages.findIndex((p) => p.includes(ecrit)) + 1;
+        return passage === 0 ? [] : phrases.flatMap((p, i) => (p.includes(dit) ? [{ phrase: i + 1, passage }] : []));
+      });
+      return trois(JSON.stringify({ contradictions }))(appel);
     }
     const cle = `${question}|${moteur}|${avancee().toFixed(3)}`;
     const tirage = tirages.get(cle) ?? 0;
@@ -145,6 +164,33 @@ async function semerMissions(banc: Banc, admin: Visiteur, id: string, tardives: 
   await banc.db.prepare("UPDATE clients SET a_arbitrer = 1, version_donnees = version_donnees + 1 WHERE id = ?1").bind(id).run();
   await laisserTrier(banc);
 }
+/** Lit le ton de toutes les réponses gardées, puis compare leurs affirmations aux sites. Le banc laisse d'ordinaire cette lecture en pause. */
+async function lireTons(banc: Banc): Promise<void> {
+  const pause = await banc.db.prepare("SELECT valeur FROM reglages WHERE cle = 'sentiment_pause'").first<{ valeur: string }>();
+  await banc.db.prepare("DELETE FROM reglages WHERE cle = 'sentiment_pause'").run();
+  const reste = async (): Promise<number> => (await banc.db.prepare(
+    `SELECT (SELECT COUNT(*) FROM reponses WHERE nomme = 1 AND ton IS NULL AND ton_essais < 2 AND origine = 'api' AND texte IS NOT NULL)
+       + (SELECT COUNT(*) FROM affirmations WHERE verdict IS NULL AND essais < 2) AS n`).first<{ n: number }>())!.n;
+  for (let i = 0; i < 400 && (await reste()) > 0; i++) await banc.passer();
+  if (pause) await banc.db.prepare("INSERT INTO reglages (cle, valeur) VALUES ('sentiment_pause', ?1) ON CONFLICT (cle) DO UPDATE SET valeur = ?1").bind(pause.valeur).run();
+  await banc.db.prepare("UPDATE clients SET version_donnees = version_donnees + 1").run();
+}
+
+/** Un plan déjà entamé : une action réglée il y a cinq semaines, deux en cours, dont une en retard. */
+async function semerPlan(banc: Banc, admin: Visiteur, id: string): Promise<void> {
+  const v = (await admin.lire(`/api/clients/${id}/plan`)).corps as VuePlan;
+  const noe = v.equipe.find((p) => p.nom === "Noé")!;
+  const camille = v.equipe.find((p) => p.nom === "Camille")!;
+  const [premiere, , troisieme] = v.lignes;
+  if (premiere) await admin.envoyer("PATCH", `/api/clients/${id}/plan`, { cle: premiere.cle, statut: "en_cours", responsable: noe.id, echeance: Date.now() + 6 * JOUR, etapes: [0, 1], note: "Le client confirme quatre à cinq semaines. Reste à trouver d'où vient l'ancien délai" });
+  if (troisieme) await admin.envoyer("PATCH", `/api/clients/${id}/plan`, { cle: troisieme.cle, statut: "en_cours", responsable: camille.id, echeance: Date.now() - 3 * JOUR, etapes: [0], note: null });
+  const le = Date.now() - 36 * JOUR;
+  await banc.db.batch([
+    banc.db.prepare("INSERT INTO plan_actions (client_id, cle, statut, responsable_id, echeance, etapes, note, par, le) VALUES (?1, 'plan:site', 'faite', ?2, NULL, '[0,1,2]', NULL, 'Noé', ?3)").bind(id, noe.id, le),
+    banc.db.prepare("INSERT INTO plan_faites (client_id, cle, le, par) VALUES (?1, 'plan:site', ?2, 'Noé')").bind(id, le),
+  ]);
+}
+
 const NOTES = ["Page réécrite avec les prix, les délais et la zone d'intervention", "Fiche complétée sur deux annuaires, et demande d'avis envoyée", "Nouvelle page qui répond à la question en trois paragraphes"];
 
 export async function semer(banc: Banc): Promise<{ admin: Visiteur; clients: Record<string, string> }> {
@@ -227,6 +273,7 @@ export async function semer(banc: Banc): Promise<{ admin: Visiteur; clients: Rec
     await admin.poster(`/api/clients/${tessandrel}/questions/${q.id}/observations`, { moteur: "chatgpt", texte, adresses: citees.map((s) => s.url) });
   }
   await laisserTrier(banc);
+  await lireTons(banc);
   await admin.envoyer("PATCH", "/api/reglages", { plafond: 90 });
   for (const [nom, role, clientId, email] of [["Noé", "membre", null, "noe@lisiere.example"], ["Hélène Tessandrel", "client", tessandrel, "helene@tessandrel.example"]] as const) {
     await new Visiteur(banc).rejoindre(await admin.inviter(nom, role, clientId), undefined, email);
@@ -239,6 +286,7 @@ export async function semer(banc: Banc): Promise<{ admin: Visiteur; clients: Rec
   const { manches } = (await admin.lire(`/api/clients/${tessandrel}/terrain`)).corps as VueTerrain;
   await admin.poster(`/api/clients/${tessandrel}/objectif`, { cible: Math.min(manches.at(-1)!.cases, manches.at(-1)!.tenues + 4), echeance: Date.now() + 80 * JOUR });
   await banc.db.prepare("UPDATE objectifs SET depart = ?1, cree_le = ?2").bind(manches[4]!.tenues, manches[4]!.date + JOUR).run();
+  await semerPlan(banc, admin, tessandrel);
   await admin.inviter("Sami", "membre");
   await admin.poster(`/api/clients/${tessandrel}/partages`, { jours: 30 });
   return { admin, clients };

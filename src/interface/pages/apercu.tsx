@@ -3,7 +3,7 @@
 import { useMemo, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
-import type { Bilan, LigneClient, Periode, Pointage } from "../../commun/types.ts";
+import type { Bilan, LigneClient, Periode, Pointage, RepereAction } from "../../commun/types.ts";
 import { useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, Dialogue, useAnnonce, useTitre } from "../composants/base.tsx";
 import { aller, EnteteSite, useSession } from "../composants/cadre.tsx";
@@ -16,6 +16,7 @@ import { reference, type Reference } from "../textes.ts";
 import { BarreFiltres, ChoixMarques, Coupure, retenir, useComparees, useFiltres, useSite } from "../filtres.tsx";
 import { compter, dateCourte, dateLongue, decimal, fourchette, nombre, taux, typo } from "../format.ts";
 import { enjeux, raconterManche } from "../jeu.ts";
+import { intitulerAction } from "../plan.ts";
 import { Lien } from "../routeur.tsx";
 import { questionsSansClient, resumer } from "../synthese.ts";
 import { HorsFiche } from "./concurrents.tsx";
@@ -133,6 +134,8 @@ export function PageApercu({ id }: { id: string }) {
   const comparees = agence ? choisies : "suivies";
   const [dialogue, setDialogue] = useState<"releve" | "partage" | null>(null);
   const ressource = useDonnees<Pointage>(`/api/clients/${id}/pointage?${adresse}`, true);
+  // Un compte client ne voit ni les missions ni le plan : la courbe reste sans repère.
+  const reperes = useDonnees<RepereAction[]>(agence ? `/api/clients/${id}/reperes` : null, true);
   const annoncer = useAnnonce();
   const avancement = useAvancement(id, () => {
     void ressource.recharger();
@@ -185,7 +188,7 @@ export function PageApercu({ id }: { id: string }) {
             {p.mouvements.length > 0 && <Mouvements p={p} lier />}
             <TableauBilan p={p} contre={reference(filtres.periode, p.enFace)} avecSite={avecSite} />
             <FaceAFace p={p} periode={nommerPeriode(p, filtres.periode)} />
-            <Evolution p={p} comparees={comparees} />
+            <Evolution p={p} comparees={comparees} {...(reperes.donnees && { reperes: reperes.donnees.map((r) => ({ le: r.le, titre: r.cle ? intitulerAction(r.cle) : `Mission : ${typo(r.titre ?? "")}` })) })} />
             <PartsDeVoix p={p} />
             <ParCategorie p={p} {...(filtres.theme === null && { filtrer })} />
             <section class="bloc">

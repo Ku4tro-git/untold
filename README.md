@@ -18,8 +18,10 @@ Un projet réunit un ou plusieurs sites, trente au plus. Chaque site a sa marque
 |---|---|
 | Aperçu | L'état du terrain, une synthèse en phrases tirée des chiffres par des règles fixes, ce qui a changé, puis la présence, les citations, la place moyenne et la part de voix de chaque moteur. Dessous, les courbes, le camembert des parts de voix et l'histogramme par catégorie |
 | Terrain | Le plateau : qui tient chaque question chez chaque moteur, ce que le dernier relevé a changé, l'objectif fixé par l'agence. Les trophées, avec la phrase qui a gagné chacun, sont à côté |
+| Plan d'actions | Ce qui freine la marque, en quelques actions classées par impact, avec étapes, responsable et échéance. Réservé à l'agence |
 | Missions | Les questions à reprendre, les sites où figurer, les pages lues sans être citées et les robots à laisser entrer. Une mission prise est mesurée par les relevés suivants. Réservé à l'agence |
 | Query fan-outs | Toutes les questions suivies. Le chevron d'une question ouvre une colonne par IA, avec le texte de sa réponse. À côté, les recherches que les moteurs lancent avant de répondre, et les verbatims : la phrase où chaque réponse nomme la marque |
+| Sentiment | Le ton des réponses qui nomment la marque, les thèmes des éloges et des critiques, les phrases concernées, et ce que les réponses affirment contre le site du client. Réservé à l'agence |
 | Sources | Les sites et les pages cités, avec leur part, leur évolution, le détail par moteur et ce qui a été lu sans être cité. À côté, l'accès des IA : ce que robots.txt laisse lire aux robots d'OpenAI, de Google et d'Anthropic |
 | Concurrents | Qui est nommé, dans quel ordre, chez quel moteur et dans quelle catégorie. À côté, l'écart concurrentiel : les questions où aucune réponse ne nomme la marque alors qu'au moins une nomme un concurrent, avec le logo de chaque IA qui le nomme |
 | Fiche | Questions, marques, rythme, budget, lien de partage, espace client, projet. Réservé à l'agence |
@@ -46,7 +48,23 @@ Une mission part d'une piste tirée des réponses déjà reçues. L'agence la pr
 
 Trois choses manquent exprès. Aucun classement ne compare les membres de l'équipe : le prénom sur une mission sert à savoir à qui parler. Aucune série de jours n'est à entretenir. Aucun écran de jeu ne propose de payer un relevé de plus.
 
-Un compte client voit le terrain et les trophées de ses sites, sauf si la fiche les masque. Il ne voit jamais les missions.
+Un compte client voit le terrain et les trophées de ses sites, sauf si la fiche les masque. Il ne voit jamais les missions, le plan d'actions ni le sentiment.
+
+## Le plan d'actions
+
+Le plan se calcule à partir des mesures déjà prises, par des règles fixes et sans appel payant. Chaque action dit ce qui a été mesuré, son impact, les étapes à suivre et l'écran où vérifier. Elle reçoit un statut, un responsable, une échéance et une note. "Copier comme prompt" rassemble le tout pour l'assistant de votre choix.
+
+Plan et missions se partagent le travail. Une action réunit plusieurs pistes et dit pourquoi elles comptent : "Figurer dans les annuaires, avis et guides cités". Une mission vise un seul de ces sites et se mesure avant et après. L'action donne le nombre de pistes et de missions en cours, et ouvre l'onglet Missions sur le bon genre.
+
+Notée faite, une action se pose à sa date sur la courbe de visibilité de l'aperçu, avec les missions mises en ligne. Si un relevé suivant observe encore le même frein, elle revient dans "À faire". Si plus rien ne la justifie, elle passe dans "Réglées". Une hausse après une action ne prouve pas qu'elle en vient.
+
+## Le sentiment
+
+Après chaque relevé, le modèle le moins cher parmi ceux dont la clé est enregistrée relit les phrases qui nomment le client, huit réponses par appel. Il classe chaque réponse : favorable, neutre, avec réserve ou critique, et choisit un thème dans une liste. Les phrases et les mots affichés sont toujours recopiés de la réponse d'origine. Seules les réponses de moins de 90 jours sont lues.
+
+Une affirmation se juge sur une seule référence, le site du client. Untold lit gratuitement son accueil et jusqu'à trois pages de faits (tarifs, contact, à propos), en respectant robots.txt, puis les relit au bout de 30 jours. Quand une réponse et le site ne peuvent pas être vrais ensemble, les deux textes s'affichent côte à côte avec leur adresse. Le site peut être en retard, et le rapprochement peut être faux : l'agence l'écarte d'un geste.
+
+Les réponses de Gemini obtenues avec la recherche Google ne sont pas lues, car ses conditions interdisent de les analyser. Au réglage de départ, Gemini répond sans recherche et ses réponses sont lues.
 
 ## Ce que ça coûte
 
@@ -59,6 +77,8 @@ Tarifs publics relevés le 24 décembre 2026, en dollars. Ils se corrigent dans 
 | Claude | claude-sonnet-5-6 | 2 | 10 | 10 |
 
 Pour un client suivi avec 20 questions, posées une fois chaque semaine aux trois moteurs, l'estimation est d'environ 18 $ par mois, ou 6 $ avec les modèles économiques proposés dans Réglages. "Fois par question", dans la fiche, multiplie ce montant : trois fois en coûtent 55 $. Le calcul suppose deux recherches et une réponse d'une page. Dès les cinq premiers appels, l'application remplace cette hypothèse par vos coûts constatés.
+
+La lecture du ton coûte environ 0,01 $ pour 200 réponses qui nomment la marque, avec Claude Haiku 5.5. C'est une estimation tirée des tarifs publics. Elle passe par les mêmes plafonds que les relevés et se coupe dans Réglages.
 
 Le plafond général est fixé à 30 $ par mois au départ, de quoi suivre un seul client de cette taille avec les modèles de départ : relevez-le ou choisissez les modèles économiques selon le nombre de clients. Une fois le plafond atteint, plus aucun appel ne part avant le mois suivant ou un relèvement de votre part. Posez aussi une limite de dépense dans la console de chaque fournisseur : elle protège vos clés même en dehors de l'application.
 

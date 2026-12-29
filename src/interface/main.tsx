@@ -17,10 +17,12 @@ import { PageConcurrents } from "./pages/concurrents.tsx";
 import { PageEcart } from "./pages/ecart.tsx";
 import { Conditions, Confidentialite, Introuvable, MentionsLegales } from "./pages/legal.tsx";
 import { PageMissions } from "./pages/missions.tsx";
+import { PagePlan } from "./pages/plan.tsx";
 import { PageQuestion } from "./pages/question.tsx";
 import { PageRapport } from "./pages/rapport.tsx";
 import { PageRecherches } from "./pages/recherches.tsx";
 import { PageRobots } from "./pages/robots.tsx";
+import { PageSentiment } from "./pages/sentiment.tsx";
 import { PageSources } from "./pages/sources.tsx";
 import { PageTerrain } from "./pages/terrain.tsx";
 import { PageTrophees } from "./pages/trophees.tsx";
@@ -62,6 +64,8 @@ function Interieur({ moi, quitter }: { moi: Moi; quitter: () => void }) {
       if (p.onglet === "ecart") return <PageEcart key={id} id={id} />;
       if (p.onglet === "verbatims") return <PageVerbatims key={id} id={id} />;
       if (p.onglet === "robots") return <PageRobots key={id} id={id} />;
+      if (agence && p.onglet === "plan") return <PagePlan key={id} id={id} />;
+      if (agence && p.onglet === "sentiment") return <PageSentiment key={id} id={id} />;
       if (agence && p.onglet === "missions") return <PageMissions key={id} id={id} />;
       if (agence && p.onglet === "fiche") return <PageFiche key={id} id={id} />;
     }
