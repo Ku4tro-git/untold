@@ -445,6 +445,7 @@ export async function menage(env: Env, maintenant: number): Promise<void> {
     db.prepare("DELETE FROM partages WHERE expire_le < ?1").bind(maintenant - 30 * JOUR),
     db.prepare("DELETE FROM vues WHERE cree_le < ?1").bind(maintenant - 2 * JOUR),
     db.prepare("DELETE FROM journal WHERE cree_le < ?1").bind(maintenant - 365 * JOUR),
+    db.prepare("DELETE FROM google_vues WHERE lu_le < ?1").bind(maintenant - 30 * JOUR),
     db.prepare("DELETE FROM taches WHERE statut = 'echec' AND pas_avant < ?1").bind(maintenant - 30 * JOUR),
     // Un arbitrage abandonné après trois échecs a droit à une nouvelle chance chaque jour.
     db.prepare("UPDATE clients SET essais_arbitrage = 0 WHERE a_arbitrer = 1 AND essais_arbitrage > 0"),

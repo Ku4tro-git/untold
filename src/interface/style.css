@@ -266,6 +266,11 @@ th, td { padding: 0; } th { font-weight: 400; } thead th { color: var(--texte-3)
 .tons li { display: grid; gap: 4px 24px; align-items: center; padding: 8px 0; } .tons li > strong { font-weight: 500; } .barre-tons { display: flex; gap: 2px; height: 12px; min-width: 0; } .barre-tons > span { flex: 0 0 2px; background: var(--ton); }
 .deux-themes { row-gap: 24px; } .deux-themes h3 { display: flex; gap: 8px; margin-bottom: 8px; } .parts.themes li { grid-template-columns: minmax(0, 1fr) 48px; } .parts.themes .piste { grid-column: 1 / -1; grid-row: 2; } .parts.themes .discret { grid-column: 1 / -1; grid-row: 3; }
 .desaccords li { display: grid; gap: 16px 48px; padding: 20px 0; border-bottom: 1px solid var(--filet); } .desaccords h3 { color: var(--texte-3); font-size: 14px; line-height: 20px; font-weight: 400; } .desaccords blockquote { margin: 4px 0 8px; } .desaccords li > div { min-width: 0; overflow-wrap: anywhere; } .desaccords ~ .lien, .bloc .aide ~ .ecartes, .ecartes ~ .lien { margin-top: 16px; } .desaccords li > .lien { justify-self: start; padding: 4px 0; font-size: 14px; }
+/* Trois répartitions côte à côte : la barre passe sous le nom, faute de largeur */
+.profils { display: grid; gap: 24px 48px; } .profils > div { min-width: 0; } .profils .lien:disabled { color: var(--texte-3); opacity: 1; text-decoration: none; }
+/* La jauge des places : une case par marque suivie, celle du client en vert */
+.place { display: grid; gap: 16px 48px; align-items: center; } .place p + p { margin-top: 8px; } .place > div { max-width: 60ch; }
+.jauge { display: block; } .jauge path { fill: none; stroke: var(--adverse); stroke-width: 12; } .jauge .ici { stroke: var(--client); } .jauge text { text-anchor: middle; fill: var(--texte-2); font-size: 14px; } .jauge .grand { fill: var(--texte); font-size: 36px; font-weight: 500; }
 
 /* Une marque ou un thème par ligne, un moteur par colonne. La valeur la plus haute se lit à sa graisse. */
 .matrice th:first-child { overflow-wrap: anywhere; } .matrice th, .matrice td { padding: 8px 0 8px 12px; border-bottom: 1px solid var(--filet); } .matrice th:first-child { padding-left: 0; } .matrice thead th { padding-top: 0; vertical-align: bottom; } .matrice td { color: var(--texte-2); white-space: nowrap; } .matrice .haute { color: var(--texte); font-weight: 500; } .matrice .nulle { color: var(--texte-3); font-weight: 400; } .matrice .cliente > th, .matrice th[scope="row"] .lien { text-decoration: none; } .matrice .cliente > th { font-weight: 500; } .matrice .cliente > *, .matrice td.cliente { background: var(--marge); } .matrice .cliente > th { box-shadow: -8px 0 0 var(--marge); } .matrice .cliente > td:last-child, .matrice td.cliente { box-shadow: 8px 0 0 var(--marge); } .matrice th[scope="row"] .lien:hover { text-decoration: underline; }
@@ -404,6 +409,11 @@ blockquote { margin: 16px 0 0; font-size: 17px; line-height: 28px; text-wrap: pr
 .camembert li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding: 4px 0; max-width: 320px; } .camembert li > span { overflow-wrap: anywhere; }
 .pastille { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--couleur, var(--neutre)); }
 
+/* Performance : quatre chiffres, puis une colonne par jour ou par semaine */
+.quatre-mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 24px 32px; margin-top: 24px; } .quatre-mesures > div { display: grid; gap: 4px; align-content: start; } .quatre-mesures dt { color: var(--texte-2); } .quatre-mesures dd { font-size: 32px; line-height: 40px; font-weight: 500; } .quatre-mesures dd.discret { font-size: 14px; line-height: 20px; font-weight: 400; }
+.chronologie .lecture { min-height: 24px; } .barres-dates { display: flex; gap: 2px; height: 160px; margin-top: 8px; border-bottom: 1px solid var(--neutre); touch-action: pan-y; } .barres-dates > span { flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; } .barres-dates i { display: block; width: 100%; max-width: 40px; border-radius: 4px 4px 0 0; background: var(--neutre); } .barres-dates .visee i { background: var(--texte); } .bornes { display: flex; justify-content: space-between; margin-top: 4px; }
+.assistants { margin-top: 24px; } .etapes-google { display: grid; gap: 12px; margin: 16px 0; padding-left: 24px; list-style: decimal; max-width: 72ch; } .adresse-retour { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; } .adresse-retour code { overflow-wrap: anywhere; } .non-dits { display: grid; gap: 12px; max-width: 72ch; color: var(--texte-2); }
+
 /* Trois barres par catégorie. Des tirets pour une place que personne ne tient, comme sur le terrain. */
 .histogramme { margin-top: 20px; } .groupes { display: flex; gap: 32px; width: max-content; min-width: 100%; padding-bottom: 8px; } .groupes > li { flex: 0 0 128px; display: grid; gap: 4px; align-content: end; justify-items: start; } .groupes > li > :is(.lien, span) { overflow-wrap: anywhere; }
 .barres { display: grid; grid-template-columns: repeat(auto-fit, 40px); gap: 4px; align-items: end; width: 100%; height: 188px; margin-bottom: 4px; border-bottom: 1px solid var(--neutre); } .valeur { display: block; margin-bottom: 4px; color: var(--texte-2); font-size: 13px; line-height: 16px; text-align: center; white-space: nowrap; }
@@ -524,6 +534,12 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 }
 
 /* Assez de place pour écrire l'état et les traits sur une ligne, tant qu'ils sont cinq au plus. Sinon, ils restent l'un sous l'autre. */
+@media (min-width: 640px) {
+  .place { grid-template-columns: 200px minmax(0, 1fr); }
+  .profils .parts li, .duo.egal .parts li { grid-template-columns: minmax(0, 1fr) 48px; padding: 8px 0; } .profils .parts .piste, .duo.egal .parts .piste { grid-column: 1 / -1; grid-row: 2; } .profils .parts .discret, .duo.egal .parts .discret { grid-column: 1 / -1; }
+  .liste.tiers td.principal { width: 30%; }
+}
+@media (min-width: 960px) { .profils { grid-template-columns: repeat(3, minmax(0, 1fr)); } .duo.egal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1280px) {
   .plateau li { padding: 2px 0; }
   .plateau:not(.serre) :is(.tuile, .hors-jeu) { height: 48px; } .plateau:not(.serre) .face { flex-direction: row; align-items: center; gap: 12px; padding: 0 10px; font-size: 14px; line-height: 20px; } .plateau:not(.serre) :is(.face.libre, .eteinte .face) { padding: 0 11px; } .plateau:not(.serre) .face:has(> .muette) { flex-direction: column; align-items: start; justify-content: center; gap: 0; font-size: 13px; line-height: 16px; } .plateau:not(.serre) .traits { align-self: center; flex: none; }
@@ -538,11 +554,11 @@ mark { background: var(--surligne); color: inherit; padding: 2px 4px; margin: 0 
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
-@media (forced-colors: active) { .traits .oui, .traits .cite, .suite .oui, .logo, .signe { fill: CanvasText; } .face, .pion, .colonne-pleine > * { forced-color-adjust: none; } .traits .non, .suite .non { fill: GrayText; } .piste > span, .barre, .pastille, .part-voix { forced-color-adjust: none; } }
+@media (forced-colors: active) { .traits .oui, .traits .cite, .suite .oui, .logo, .signe { fill: CanvasText; } .face, .pion, .colonne-pleine > * { forced-color-adjust: none; } .traits .non, .suite .non { fill: GrayText; } .piste > span, .barre, .barres-dates i, .pastille, .part-voix { forced-color-adjust: none; } }
 @media print {
   :root { --page: #fff; --carte: #fff; }
   /* Sans cette demande, un navigateur retire les fonds : les noms surlignés disparaîtraient du rapport imprimé. */
-  mark, .domaine, .barre, .pastille, .sources .cliente a { print-color-adjust: exact; }
+  mark, .domaine, .barre, .barres-dates i, .pastille, .sources .cliente a { print-color-adjust: exact; }
   /* Les dessins mesurés à l'écran se rangent à la largeur de la feuille. */
   .rapport { zoom: 0.8; } .courbe > svg { width: 100%; height: auto; } .suite svg { width: 100%; }
   .sans-papier, .legal, .chiffres, .tri, .avant { display: none !important; } .pointage thead { position: static; } .bloc { margin-top: 32px; break-inside: avoid-page; } .pointage tr, .depouillement tr { break-inside: avoid; }

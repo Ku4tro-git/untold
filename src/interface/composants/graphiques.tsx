@@ -1,7 +1,8 @@
-// Le camembert des parts de voix et l'histogramme des catégories. La courbe a son propre fichier.
+// Le camembert des parts de voix, la jauge des places et l'histogramme des catégories. La courbe a son propre fichier.
 
+import { useState } from "preact/hooks";
 import type { Couleur, LigneCategorie } from "../../commun/types.ts";
-import { compter, nombre, taux } from "../format.ts";
+import { compter, jourCourt, nombre, taux } from "../format.ts";
 import { teinte } from "./courbe.tsx";
 
 const [RAYON, CENTRE] = [92, 96];
@@ -68,5 +69,63 @@ export function Histogramme({ lignes, client, concurrents, choisir }: { lignes: 
         })}</ul>
       </div>
     </figure>
+  );
+}
+
+export type Barre = { du: string; au: string; n: number };
+/**
+ * Une seule grandeur au fil du temps, jour par jour ou semaine par semaine. Une seule couleur, neutre : le vert et le bleu disent
+ * déjà autre chose. La barre visée s'écrit au-dessus, à la souris, au doigt et aux flèches du clavier.
+ */
+export function Chronologie({ barres, titre, unite, note }: { barres: Barre[]; titre: string; unite: [string, string]; note?: string }) {
+  const [vise, setVise] = useState<number | null>(null);
+  const sommet = Math.max(...barres.map((b) => b.n), 1);
+  const total = barres.reduce((t, b) => t + b.n, 0);
+  const quand = (b: Barre): string => (b.du === b.au ? jourCourt(b.du) : `Du ${jourCourt(b.du)} au ${jourCourt(b.au)}`);
+  const lue = vise === null ? null : barres[vise];
+  return (
+    <figure class="chronologie">
+      <p class="lecture" aria-live="polite">{lue ? <><strong>{compter(lue.n, ...unite)}</strong> <span class="discret">{quand(lue)}</span></> : <span class="discret">{barres[0]?.du === barres[0]?.au ? "Par jour" : "Par semaine"}, {nombre(sommet)} au plus haut</span>}</p>
+      <div class="barres-dates" role="img" tabIndex={0} aria-label={`${titre} : ${compter(total, ...unite)}. Flèches gauche et droite pour lire les valeurs.`}
+        onPointerLeave={() => setVise(null)} onBlur={() => setVise(null)} onFocus={() => setVise((v) => v ?? barres.length - 1)}
+        onKeyDown={(e) => {
+          const sens = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+          if (!sens) return;
+          e.preventDefault();
+          setVise((v) => Math.max(0, Math.min(barres.length - 1, (v ?? barres.length - 1) + sens)));
+        }}>
+        {barres.map((b, i) => <span key={b.du} class={vise === i ? "visee" : undefined} onPointerEnter={() => setVise(i)} onPointerDown={() => setVise(i)}><i style={{ height: `${(b.n / sommet) * 100}%` }} /></span>)}
+      </div>
+      <p class="bornes discret"><span>{jourCourt(barres[0]!.du)}</span><span>{jourCourt(barres.at(-1)!.au)}</span></p>
+      {note && <p class="discret note">{note}</p>}
+      <details class="chiffres"><summary>Voir les chiffres</summary>
+        <div class="defile" tabIndex={0} role="region" aria-label={titre}><table>
+          <thead><tr><th>Période</th><th class="droite">{unite[1][0]!.toUpperCase() + unite[1].slice(1)}</th></tr></thead>
+          <tbody>{[...barres].reverse().map((b) => <tr key={b.du}><td>{quand(b)}</td><td class="droite">{nombre(b.n)}</td></tr>)}</tbody>
+        </table></div>
+      </details>
+    </figure>
+  );
+}
+
+/** Demi-ouverture de la jauge, en degrés de part et d'autre de midi. */
+const OUVERTURE = 115;
+const [ARC, MILIEU] = [88, 100];
+const surArc = (degres: number): string => `${(MILIEU + ARC * Math.sin((degres * Math.PI) / 180)).toFixed(2)} ${(MILIEU - ARC * Math.cos((degres * Math.PI) / 180)).toFixed(2)}`;
+
+/** Une case par marque suivie, de la dernière à gauche à la première à droite. Celle du client est verte. */
+export function Jauge({ place, sur, nom }: { place: number; sur: number; nom: string }) {
+  const pas = (2 * OUVERTURE) / sur;
+  const vide = Math.min(3, pas / 4);
+  const ordinal = place === 1 ? "1re" : `${place}e`;
+  return (
+    <svg class="jauge" width={2 * MILIEU} height={150} viewBox={`0 0 ${2 * MILIEU} 150`} role="img" aria-label={`${nom} : ${ordinal} place sur ${sur} marques suivies`}>
+      {Array.from({ length: sur }, (_, i) => {
+        const debut = -OUVERTURE + i * pas;
+        return <path key={i} class={sur - i === place ? "ici" : undefined} d={`M${surArc(debut + vide / 2)}A${ARC} ${ARC} 0 ${pas - vide > 180 ? 1 : 0} 1 ${surArc(debut + pas - vide / 2)}`} />;
+      })}
+      <text class="grand" x={MILIEU} y={104}>{ordinal}</text>
+      <text x={MILIEU} y={128}>sur {sur}</text>
+    </svg>
   );
 }

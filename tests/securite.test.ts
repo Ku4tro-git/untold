@@ -3,10 +3,11 @@ import { after, before, describe, it } from "node:test";
 import { routesAgence } from "../src/serveur/routes/agence.ts";
 import { routesClients } from "../src/serveur/routes/clients.ts";
 import { routesCompte } from "../src/serveur/routes/compte.ts";
+import { routesGoogle } from "../src/serveur/routes/google.ts";
 import { routesSuivi } from "../src/serveur/routes/suivi.ts";
 import { API, calculer, CleLogicielle, CODE, demarrer, FUITE, ORIGINE, PAGE, sha1, trois, Visiteur, type Banc } from "./outils.ts";
 
-const ROUTES = [...routesCompte, ...routesClients, ...routesSuivi, ...routesAgence];
+const ROUTES = [...routesCompte, ...routesClients, ...routesSuivi, ...routesGoogle, ...routesAgence];
 
 const CLIENT = { nom: "Menuiserie Tessandrel", domaines: ["tessandrel.example"], ville: "Dijon", concurrents: ["Atelier Corvéon"], questions: ["Quel menuisier choisir à Dijon pour un escalier ?"] };
 
@@ -502,6 +503,10 @@ describe("Droits de chaque rôle", () => {
       ["POST", `/api/clients/${id()}/marques`, ["admin", "membre"], { nom: "Maison Aubrelin", variantes: [], domaines: [], casse: false }],
       ["PATCH", `/api/clients/${id()}/concurrents-geo/geo-tessandrel`, ["admin", "membre"], { ecarte: true }],
       ["POST", `/api/clients/${id()}/partages`, ["admin", "membre"], { jours: 7 }],
+      ["GET", `/api/clients/${id()}/performance`, ["admin", "membre", "client"]],
+      ["POST", `/api/clients/${id()}/google`, ["admin", "membre"], { gsc: null, ga4: null }],
+      ["GET", "/api/google", ["admin", "membre"]],
+      ["POST", "/api/google/accord", ["admin"]],
       ["GET", "/api/depenses", ["admin", "membre"]],
       ["GET", "/api/equipe", ["admin"]],
       ["GET", "/api/reglages", ["admin"]],

@@ -24,7 +24,7 @@ export const identifiant = (): string => jetonAleatoire(16);
 export const empreinte = async (texte: string): Promise<string> =>
   versB64(new Uint8Array(await crypto.subtle.digest("SHA-256", encodeur.encode(texte))));
 
-export type Usage = "defi" | "secours" | "adresse" | "motdepasse" | "sel";
+export type Usage = "defi" | "secours" | "adresse" | "motdepasse" | "sel" | "google";
 
 /** Clé propre à chaque usage, dérivée de la clé maîtresse par HKDF. */
 async function cleDeriveePour(secret: string, usage: Usage): Promise<CryptoKey> {
@@ -60,4 +60,30 @@ export async function verifierSignature(secret: string, usage: Usage, message: s
 export async function memeSecret(recu: string, attendu: string): Promise<boolean> {
   const [a, b] = await Promise.all([recu, attendu].map((t) => crypto.subtle.digest("SHA-256", encodeur.encode(t))));
   return crypto.subtle.timingSafeEqual(a!, b!);
+}
+
+/** Clé de chiffrement des jetons confiés par un autre service. Distincte de toutes les clés de signature. */
+async function cleDeChiffrement(secret: string): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey("raw", encodeur.encode(secret), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: encodeur.encode("untold"), info: encodeur.encode("chiffrement") },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
+  );
+}
+
+/** Chiffre et authentifie : une valeur modifiée dans la base ne se déchiffre pas. */
+export async function chiffrer(secret: string, texte: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const chiffre = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await cleDeChiffrement(secret), encodeur.encode(texte));
+  return `${versB64(iv)}.${versB64(new Uint8Array(chiffre))}`;
+}
+
+/** Nul quand la clé maîtresse a changé, ou que la valeur a été touchée. */
+export async function dechiffrer(secret: string, valeur: string): Promise<string | null> {
+  const [iv = "", chiffre = ""] = valeur.split(".");
+  try {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: depuisB64(iv) }, await cleDeChiffrement(secret), depuisB64(chiffre)));
+  } catch {
+    return null;
+  }
 }

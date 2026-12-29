@@ -12,7 +12,7 @@ const JOUR = 86_400_000;
 /** Une donnée nouvelle périme la vue aussitôt. Sans elle, une période glissante se décale une fois par jour. */
 const FRAICHEUR = JOUR;
 /** À augmenter quand la forme d'une vue change : celles que la version précédente a gardées ne servent plus. */
-const FORME = 6;
+const FORME = 9;
 
 export async function vueGardee(
   db: D1Database, clientId: string, nom: string, maintenant: number, calculer: () => Promise<unknown>,

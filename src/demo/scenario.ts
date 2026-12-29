@@ -176,12 +176,30 @@ export function hasard(graine: string): () => number {
   };
 }
 
+/** Le client a une page par catégorie de questions : ce sont elles que les moteurs citent. */
+export const pageDuTheme = (theme: string): string => theme.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-");
+
 export type ReponseFictive = { texte: string; citees: Array<{ url: string; title: string }>; consultees: Array<{ url: string; title: string }>; recherches: string[] };
+
+/** La page d'un site tiers sur un sujet : son format tient au nom du site, comme un forum publie des discussions. */
+function pageFictive(site: string, sujet: string, ville: string | null): { url: string; title: string } {
+  const enSlug = (texte: string): string => texte.normalize("NFD").replace(/[\u0300-\u036F]/g, "").toLowerCase().replace(/[^a-z]+/g, "-");
+  const [slug, lieu] = [enSlug(sujet), ville ?? "France"];
+  const nom = site.replace(".example", "").replace(/-/g, " ");
+  const [chemin, titre] = /^forum/.test(site) ? [`sujet/${slug}-${enSlug(lieu)}`, `${sujet} : vos retours`]
+    : /^annuaire/.test(site) ? [`annuaire/${enSlug(lieu)}/${slug}`, `${sujet}, ${lieu}`]
+    : /^(gazette|journal)/.test(site) ? [`actualites/${slug}-${enSlug(lieu)}-reportage`, `${sujet} : reportage, ${lieu}`]
+    : /^guide|^createurs|^logistique/.test(site) ? [`guide-${slug}`, `${sujet} : le guide`]
+    : /compar/.test(site) ? [`comparatif-${slug}`, `${sujet} : comparatif`]
+    : [`top-10-${slug}`, `Top 10 ${sujet.toLowerCase()}, ${lieu}`];
+  return { url: `https://${site}/${chemin}`, title: `${titre}, ${nom}` };
+}
 
 /** `avancee` va de 0 (premier relevé) à 1 (dernier) : elle fait évoluer la présence du client. */
 export function repondre(question: string, moteur: MoteurId, avancee: number, tirage: number): ReponseFictive {
   const c = CLIENTS.find((x) => x.questions.some(([q]) => q === question)) ?? CLIENTS[0]!;
   const des = hasard(`${question}|${moteur}|${avancee.toFixed(2)}|${tirage}`);
+  const theme = c.questions.find(([q]) => q === question)?.[1] ?? "Accueil";
   const affinite = hasard(`${question}|${moteur}`)() * 0.7 - 0.35;
   const un = <T,>(liste: T[]): T => liste[Math.floor(des() * liste.length)]!;
   const generale = /critères|biporteur|en ligne ou/i.test(question);
@@ -211,10 +229,11 @@ export function repondre(question: string, moteur: MoteurId, avancee: number, ti
   const lecture = moteur === "chatgpt" && ailleurs() < 0.35 ? "\n\nAvis lus sur **Google Maps** et **PagesJaunes**." : "";
 
   const lieu = c.ville ? `à ${c.ville}` : "en France";
-  const page = (site: string): { url: string; title: string } => ({ url: `https://${site}/${c.ville ? `${c.ville.toLowerCase()}-` : ""}selection`, title: `Sélection ${c.ville ?? "nationale"}, ${site.replace(".example", "").replace(/-/g, " ")}` });
+  const sujet = c.questions.find(([q]) => q === question)?.[1] ?? "Sélection";
+  const page = (site: string): { url: string; title: string } => pageFictive(site, sujet, c.ville);
   const sites = [...c.sites].sort(() => des() - 0.5);
   const citees = sites.slice(0, 1 + Math.floor(des() * 3)).map(page);
-  for (const m of retenues) if (des() < (m === c.client ? 0.5 : 0.35)) citees.push({ url: `https://www.${m.domaine}/${m === c.client ? "realisations" : ""}`, title: m === c.client ? `${m.nom}, réalisations` : m.nom });
+  for (const m of retenues) if (des() < (m === c.client ? 0.5 : 0.35)) citees.push({ url: `https://www.${m.domaine}/${m === c.client ? pageDuTheme(theme) : ""}`, title: m === c.client ? `${m.nom}, ${theme.toLowerCase()}` : m.nom });
   const consultees = sites.slice(3).map(page);
   if (!present && des() < 0.35) consultees.push({ url: `https://www.${c.domaine}/`, title: c.nom });
 

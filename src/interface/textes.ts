@@ -1,5 +1,5 @@
 import { FICHES, type MoteurId } from "../commun/moteurs.ts";
-import { lirePlage, type LigneJournal, type Periode, type PeriodeToute, type Role } from "../commun/types.ts";
+import { lirePlage, type AssistantId, type LigneJournal, type Periode, type PeriodeToute, type Role, type SouciGoogle } from "../commun/types.ts";
 import { dateCourte } from "./format.ts";
 
 export const PERIODES: ReadonlyArray<readonly [PeriodeToute, string]> = [
@@ -29,6 +29,25 @@ export function reference(periode: Periode, enFace?: { du: number; au: number } 
   if (plage && plage[0] !== plage[1]) return contre("vs les relevés d'avant", "les", "relevés d'avant");
   return contre("vs relevé précédent", "le", "relevé précédent");
 }
+
+const SOURCES_GOOGLE = { gsc: "Search Console", ga4: "Analytics" } as const;
+export type SourceGoogle = keyof typeof SOURCES_GOOGLE;
+export function erreurGoogle(source: SourceGoogle, code: SouciGoogle): string {
+  const nom = SOURCES_GOOGLE[source];
+  const textes: Record<SouciGoogle, string> = {
+    rompue: `${nom} : Google ne reconnaît plus l'accord donné. Un administrateur doit relier le compte à nouveau dans Réglages.`,
+    acces: `${nom} : le compte Google relié n'a pas ou plus accès à cette propriété.`,
+    api: `${nom} : son API n'est pas activée dans le projet Google Cloud. Ouvrez APIs & Services, Library, puis cliquez sur Enable.`,
+    portee: `${nom} : cet accès n'a pas été coché chez Google. Un administrateur doit relier le compte à nouveau dans Réglages.`,
+    debit: `${nom} : Google limite le nombre de lectures. Réessayez dans une heure.`,
+    indisponible: `${nom} : Google ne répond pas. Réessayez dans quelques minutes.`,
+    configuration: `${nom} : Google refuse les secrets de l'application. Vérifiez GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET chez Cloudflare.`,
+  };
+  return textes[code];
+}
+export const ASSISTANTS: Record<AssistantId, string> = {
+  chatgpt: "ChatGPT", gemini: "Gemini", claude: "Claude", perplexity: "Perplexity", copilot: "Copilot", deepseek: "DeepSeek", grok: "Grok", mistral: "Mistral", autres: "Autres assistants",
+};
 
 export const ROLES: Record<Role, string> = { admin: "Administrateur", membre: "Membre de l'agence", client: "Client, lecture seule" };
 
@@ -71,6 +90,7 @@ const ACTIONS: Record<string, string> = {
   concurrent_geo_ecarte: "a écarté des concurrents GEO", concurrent_geo_remis: "a remis parmi les concurrents GEO", question_supprimee: "a supprimé la question :",
   partage_cree: "a créé un lien de partage pour", partage_revoque: "a révoqué un lien de partage", releve_lance: "a lancé un relevé pour", releve_annule: "a arrêté un relevé", projet_renomme: "a renommé le projet", site_deplace: "a déplacé le site",
   observation_ajoutee: "a recopié une réponse à la question :", reglages_modifies: "a modifié les réglages :",
+  google_relie: "a relié un compte Google", google_retire: "a retiré le compte Google", google_site_relie: "a relié à Google le site de", google_site_delie: "a délié de Google le site de",
   textes_effaces: "a effacé des textes anciens, la base approchant de sa limite",
 };
 

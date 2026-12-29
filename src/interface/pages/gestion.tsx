@@ -14,6 +14,7 @@ import { lienComplet } from "../routeur.tsx";
 import { erreurMoteur, raconter, ROLES } from "../textes.ts";
 import { apparence, changerApparence, type Apparence } from "../theme.ts";
 import { CodesSecours } from "./acces.tsx";
+import { ReglagesGoogle } from "./google.tsx";
 
 // Dépenses
 
@@ -192,6 +193,7 @@ export function PageReglages() {
         <div class="fiche">
           <General key={JSON.stringify([v.agence, v.plafond, v.retention, v.sentiment])} v={v} recharger={ressource.recharger} />
           {MOTEURS.map((m) => <FicheMoteur key={m + JSON.stringify(v.moteurs[m])} moteur={m} r={v.moteurs[m]} cle={v.cles[m]} recharger={ressource.recharger} />)}
+          <ReglagesGoogle />
         </div>
       )}</Attendre>
     </>

@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { CODE, demarrer, FUITE } from "./outils.ts";
 import { PAGE_LOCALE, servir } from "../src/demo/local.ts";
+import { PROPRIETES } from "../src/demo/google.ts";
 import { laisserTrier, moteursFictifs, semer } from "../src/demo/semer.ts";
 
 const CAPTURES = process.env.CAPTURES ?? "/tmp/captures";
@@ -210,7 +211,7 @@ const photo = async (page, nom, entiere = true) => {
     return o;
   };
   const onglet = (page) => `/clients/${id}/${page}`;
-  const pages = { clients: "/", apercu: `/clients/${id}`, recherches: onglet("questions"), sources: onglet("sources"), concurrents: onglet("concurrents"), terrain: onglet("terrain"), trophees: onglet("trophees"), missions: onglet("missions"), plan: onglet("plan"), sentiment: onglet("sentiment"), verbatims: onglet("verbatims"), ecart: onglet("ecart"), robots: onglet("robots"), fiche: onglet("fiche"), nouveau: "/nouveau", depenses: "/depenses", equipe: "/equipe", reglages: "/reglages", journal: "/journal", compte: "/compte", legal: "/confidentialite", introuvable: "/nulle-part" };
+  const pages = { clients: "/", apercu: `/clients/${id}`, recherches: onglet("questions"), sources: onglet("sources"), concurrents: onglet("concurrents"), performance: onglet("performance"), terrain: onglet("terrain"), trophees: onglet("trophees"), missions: onglet("missions"), plan: onglet("plan"), sentiment: onglet("sentiment"), verbatims: onglet("verbatims"), ecart: onglet("ecart"), robots: onglet("robots"), fiche: onglet("fiche"), nouveau: "/nouveau", depenses: "/depenses", equipe: "/equipe", reglages: "/reglages", journal: "/journal", compte: "/compte", legal: "/confidentialite", introuvable: "/nulle-part" };
   const { questions } = (await admin.lire(`/api/clients/${id}`)).corps;
   pages.question = `/clients/${id}/questions/${questions.find((q) => q.texte.includes("suspendu")).id}`;
 
@@ -228,6 +229,38 @@ const photo = async (page, nom, entiere = true) => {
       await photo(page, `${nom}-${ecran}`);
     }
     if (nom === "bureau") {
+      // Google : la personne part donner son accord et revient avec un code, qui quitte la barre d'adresse.
+      await page.route("https://accounts.google.com/**", (route) => {
+        const demande = new URL(route.request().url()).searchParams;
+        return route.fulfill({ status: 302, headers: { location: `${demande.get("redirect_uri")}?state=${encodeURIComponent(demande.get("state"))}&code=code-fictif&scope=x` } });
+      });
+      await aller(page, "/reglages");
+      await page.getByRole("button", { name: "Délier Google" }).click();
+      await photo(page, "google-delier", false);
+      await page.getByRole("button", { name: "Délier", exact: true }).click();
+      await page.getByText("Les secrets sont enregistrés").waitFor();
+      await aller(page, onglet("performance"));
+      await photo(page, "google-a-relier");
+      await aller(page, "/reglages");
+      await page.getByRole("button", { name: "Relier Google" }).click();
+      await page.getByText("Relié par").waitFor();
+      verifier(!page.url().includes("code="), "le code de Google quitte la barre d'adresse");
+      await aller(page, onglet("performance"));
+      await page.getByLabel("Propriété Analytics").waitFor();
+      verifier((await page.getByLabel("Propriété Search Console").inputValue()) === "sc-domain:tessandrel.example", "la propriété du site est proposée d'elle-même");
+      await photo(page, "google-proprietes");
+      await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+      await page.getByRole("heading", { name: "Pages reprises par les IA" }).waitFor();
+      await page.getByRole("button", { name: "12 semaines" }).click();
+      await page.waitForFunction(() => document.querySelectorAll(".chronologie")[0]?.querySelectorAll(".barres-dates > span").length === 12);
+      await page.locator(".barres-dates").first().focus();
+      await page.keyboard.press("ArrowLeft");
+      await photo(page, "performance-12-semaines");
+      for (const filtre of ["Citées sans visite", "Hors de vos questions"]) {
+        await page.getByRole("button", { name: filtre }).click();
+        verifier((await page.locator(".sources-liste tbody tr").count()) > 0, `le filtre "${filtre}" trouve des pages`);
+      }
+      for (const { client, gsc, ga4 } of PROPRIETES) await admin.poster(`/api/clients/${clients[client.nom]}/google`, { gsc, ga4 });
       // Action sensible après dix minutes : la clé est redemandée, puis l'action passe.
       await banc.db.prepare("UPDATE sessions SET confirmee_le = 0").run();
       await aller(page, `/reglages`);
@@ -394,6 +427,15 @@ const photo = async (page, nom, entiere = true) => {
       await page.getByRole("button", { name: "Pages", exact: true }).click();
       await page.getByRole("columnheader", { name: "Page", exact: true }).waitFor();
       await photo(page, "20-pages");
+      await page.locator(".parts button", { hasText: "Concurrents suivis" }).click();
+      const toutesPages = await page.locator(".sources-liste tbody tr").count();
+      await page.locator(".parts button", { hasText: "Discussion" }).click();
+      const discussions = await page.locator(".sources-liste tbody tr").count();
+      verifier(discussions > 0 && discussions < toutesPages, "un format de page filtre les pages citées");
+      await page.getByRole("button", { name: "Sites tiers", exact: true }).click();
+      await page.getByRole("columnheader", { name: "Marque nommée" }).waitFor();
+      verifier(!(await page.locator(".sources-liste").innerText()).includes("tessandrel.example"), "les sites tiers laissent de côté celui du client");
+      await photo(page, "20-sites-tiers");
       await versOnglet("Query fan-outs");
       await versVue("Verbatims");
       await page.getByLabel("Rechercher dans les phrases").fill("frene");
@@ -564,7 +606,7 @@ const photo = async (page, nom, entiere = true) => {
   verifier((await page.getByRole("link", { name: "Missions", exact: true }).count()) === 0 && (await page.locator(".projets").count()) === 0, "un compte client ne voit ni les missions ni une liste d'un seul site");
   verifier((await page.getByRole("link", { name: /^(Plan d'actions|Sentiment)$/ }).count()) === 0 && (await page.locator(".action-posee").count()) === 0, "un compte client ne voit ni le plan, ni le sentiment, ni les actions sur la courbe");
   verifier((await page.getByLabel("Période", { exact: true }).inputValue()) === "30", "un compte client ouvre sur trente jours");
-  for (const nom of ["terrain", "trophees", "recherches", "concurrents", "sources", "verbatims", "robots"]) {
+  for (const nom of ["terrain", "trophees", "recherches", "concurrents", "sources", "verbatims", "robots", "performance"]) {
     await aller(page, pages[nom]);
     await page.locator("h1").waitFor();
     await page.waitForFunction(() => !document.querySelector(".squelette"));

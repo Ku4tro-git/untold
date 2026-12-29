@@ -170,12 +170,13 @@ export const routesClients: Route[] = [
            EXISTS (SELECT 1 FROM releves e WHERE e.client_id = c.id AND e.statut = 'encours') AS en_cours,
            (SELECT CASE WHEN statut = 'termine' AND recues < 0.9 * prevues THEN 'echecs' ELSE motif END
             FROM releves WHERE client_id = c.id ORDER BY cree_le DESC LIMIT 1) AS alerte,
+           EXISTS (SELECT 1 FROM google_liens g JOIN google_connexion x WHERE g.client_id = c.id) AS google,
            r.id AS releve, r.cree_le, r.termine_le, r.statut AS releve_statut, r.motif, r.origine, r.prevues, r.recues
          FROM clients c JOIN projets j ON j.id = c.projet_id LEFT JOIN releves r ON r.id = (
            SELECT id FROM releves WHERE client_id = c.id AND recues > 0 ORDER BY statut = 'encours', recues < 0.5 * prevues, cree_le DESC LIMIT 1)
          WHERE ?1 = 0 OR c.projet_id = ?2 ORDER BY j.nom COLLATE NOCASE, j.id, c.cree_le, c.id`,
       ).bind(session.role === "client" ? 1 : 0, session.projetId).all<{
-        id: string; nom: string; projet_id: string; projet: string; domaine: string | null; themes: string; statut: "actif" | "pause"; prochain_releve: number | null; questions: number; en_cours: number; alerte: string | null;
+        id: string; nom: string; projet_id: string; projet: string; domaine: string | null; themes: string; statut: "actif" | "pause"; prochain_releve: number | null; questions: number; en_cours: number; alerte: string | null; google: number;
         releve: string | null; cree_le: number; termine_le: number | null; releve_statut: StatutReleve; motif: string | null; origine: "planifie" | "manuel"; prevues: number; recues: number;
       }>();
       const interne = session.role !== "client";
@@ -204,7 +205,7 @@ export const routesClients: Route[] = [
         alerte: interne && l.alerte !== "annule" ? l.alerte : null,
         dernier: l.releve ? { id: l.releve, cree: l.cree_le, termine: l.termine_le, statut: l.releve_statut, motif: interne ? l.motif : null, origine: l.origine, prevues: l.prevues, recues: l.recues } : null,
         moteurs: Object.fromEntries(comptes.filter((k) => k.client_id === l.id).map(({ moteur, n, nomme, cite }) => [moteur, { n, nomme, cite }])),
-        jeu: jeuDe.get(l.id) ?? null,
+        jeu: jeuDe.get(l.id) ?? null, google: l.google === 1,
       }));
     },
   }),

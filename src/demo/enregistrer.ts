@@ -3,6 +3,7 @@
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { lirePlage, type DateReleve, type DetailQuestion, type FicheClient, type LigneClient, type Pointage, type VueSources } from "../commun/types.ts";
+import { DUREES } from "../commun/performance.ts";
 import { demarrer } from "../../tests/outils.ts";
 import type { Ordre } from "./gestes.ts";
 import { semer } from "./semer.ts";
@@ -50,7 +51,7 @@ async function lireOrdre(clientId: string, p: Pointage, periode: string, moteur:
 
 const noms = new Map<string, string>();
 ranger("general", "/api/clients", await lire<LigneClient[]>("/api/clients"));
-for (const chemin of ["/api/moi", "/api/prise-en-main", "/api/depenses", "/api/equipe", "/api/reglages", "/api/compte"]) ranger("general", chemin, await lire(chemin));
+for (const chemin of ["/api/moi", "/api/prise-en-main", "/api/depenses", "/api/equipe", "/api/reglages", "/api/compte", "/api/google", "/api/google/proprietes"]) ranger("general", chemin, await lire(chemin));
 ranger("general", "/api/journal", await lire("/api/journal?avant=0"));
 const sansAccent = (texte: string): string => texte.normalize("NFD").replace(/[^A-Za-z ]/g, "").toLowerCase();
 
@@ -66,6 +67,7 @@ for (const [nom, id] of Object.entries(clients)) {
   fiche.marques.forEach((m, i) => noms.set(m.id, `m${i + 1}-${court}`));
   for (const chemin of ["/terrain", "/trophees", "/missions", "/plan", "/reperes", "/affirmations"]) ranger(`${court}-jeu`, `${base}${chemin}`, await lire(`${base}${chemin}`));
   for (const chemin of ["", "/avancement", "/partages", "/acces"]) ranger(`${court}-fiche`, `${base}${chemin}`, await lire(`${base}${chemin}`));
+  for (const jours of DUREES) ranger(`${court}-performance`, `${base}/performance?jours=${jours}`, await lire(`${base}/performance?jours=${jours}`));
   const themes = [null, ...new Set(fiche.questions.map((q) => q.theme ?? ""))];
   const releves = await lire<DateReleve[]>(`${base}/releves`);
   releves.forEach((r, i) => noms.set(r.id, `r${releves.length - i}-${court}`));

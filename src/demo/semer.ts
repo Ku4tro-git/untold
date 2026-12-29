@@ -7,6 +7,7 @@ import { CONSIGNE, familleDe } from "../commun/familles.ts";
 import { CleLogicielle, reponseGemini, trois, Visiteur, type Appel, type Banc, type FauxMoteur } from "../../tests/outils.ts";
 import { CONSIGNE_AFFIRMATIONS } from "../commun/affirmations.ts";
 import { CONSIGNE_TON } from "../commun/sentiment.ts";
+import { googleFictif, PROPRIETES } from "./google.ts";
 import { CLIENTS, hasard, lireHumeur, repondre } from "./scenario.ts";
 
 const JOUR = 86_400_000;
@@ -49,6 +50,7 @@ export function moteursFictifs(avancee: () => number): FauxMoteur {
   const tirages = new Map<string, number>();
   return (appel) => {
     if (appel.hote.endsWith(".example")) return servirSite(appel);
+    if (appel.hote.endsWith("googleapis.com") && appel.hote !== "generativelanguage.googleapis.com") return googleFictif(appel);
     const { moteur, question } = questionDe(appel);
     if (question.startsWith(CONSIGNE)) {
       return trois([...question.matchAll(/^(\d+)\. (.+)$/gm)].map(([, n, texte]) => `${n}: ${familleDe(texte!)}`).join("\n"))(appel);
@@ -193,6 +195,14 @@ async function semerPlan(banc: Banc, admin: Visiteur, id: string): Promise<void>
 
 const NOTES = ["Page réécrite avec les prix, les délais et la zone d'intervention", "Fiche complétée sur deux annuaires, et demande d'avis envoyée", "Nouvelle page qui répond à la question en trois paragraphes"];
 
+/** L'accord donné chez Google, comme le ferait un administrateur, puis les propriétés de chaque site. Sans secrets Google, l'onglet reste à relier. */
+export async function relierGoogle(admin: Visiteur, clients: Record<string, string>): Promise<void> {
+  const accord = await admin.poster("/api/google/accord");
+  if (accord.statut !== 200) return;
+  await admin.poster("/api/google/retour", { code: "code-fictif", etat: new URL(accord.corps.adresse as string).searchParams.get("state") });
+  for (const { client, gsc, ga4 } of PROPRIETES) await admin.poster(`/api/clients/${clients[client.nom]}/google`, { gsc, ga4 });
+}
+
 export async function semer(banc: Banc): Promise<{ admin: Visiteur; clients: Record<string, string> }> {
   const admin = new Visiteur(banc);
   await admin.installer(undefined, "Camille", "camille@lisiere.example");
@@ -289,5 +299,6 @@ export async function semer(banc: Banc): Promise<{ admin: Visiteur; clients: Rec
   await semerPlan(banc, admin, tessandrel);
   await admin.inviter("Sami", "membre");
   await admin.poster(`/api/clients/${tessandrel}/partages`, { jours: 30 });
+  await relierGoogle(admin, clients);
   return { admin, clients };
 }

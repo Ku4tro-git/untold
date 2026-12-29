@@ -58,6 +58,8 @@ export type LigneClient = {
   alerte: string | null;
   /** Où en est le terrain. Nul avant la première manche, et pour un compte client quand l'agence ne le lui montre pas. */
   jeu: ResumeJeu | null;
+  /** Vrai quand ce site est relié à Search Console ou à Analytics : un compte client voit alors l'onglet Performance. */
+  google: boolean;
 };
 
 /** De 1 à 5 : la teinte d'un concurrent suivi dans les graphiques. Nulle pour le client et à partir du sixième concurrent. */
@@ -165,6 +167,10 @@ export type LigneSource = Comptage & {
   domaine: string;
   /** Réponses qui le citaient sur la période d'avant. Nul sans période d'avant, ou quand la liste d'avant ne va pas jusqu'à lui. */
   avant: number | null;
+  /** Réponses qui le citent et nomment le client. */
+  nomme: number;
+  /** La catégorie où il est le plus souvent cité : `n` réponses sur les `sur` qu'elle a reçues avec une recherche web. Nom vide : pas encore classée. Nulle quand il n'est jamais cité. */
+  theme: { nom: string; n: number; sur: number } | null;
   marque: { id: string; nom: string; estClient: boolean } | null;
 };
 export type LignePage = Comptage & { url: string; titre: string; domaine: string; marque: LigneSource["marque"] };
@@ -476,3 +482,58 @@ export type PriseEnMain = {
   /** Premier site, pour y mener. */
   site: string | null;
 };
+
+// Performance : ce que Google sait des visites venues des IA
+
+export type AssistantId = "chatgpt" | "gemini" | "claude" | "perplexity" | "copilot" | "deepseek" | "grok" | "mistral" | "autres";
+
+/** Search Console, réduite à ce que l'onglet montre. */
+export type LectureGsc = {
+  /** Affichages et clics dans les réponses d'IA de Google (AI Overviews et AI Mode réunis), jour par jour. */
+  jours: Array<[jour: string, affichages: number, clics: number]>;
+  /** Nul quand la période d'avant commence avant les premiers chiffres de Google. */
+  avant: { affichages: number; clics: number } | null;
+  /** Tous les clics venus de la recherche Google, IA comprise. */
+  recherche: number;
+  pages: Array<[url: string, affichages: number, clics: number]>;
+};
+export type Trafic = { visites: number; engagees: number; conversions: number; revenu: number };
+export type LectureGa4 = {
+  jours: Array<[jour: string, visites: number]>;
+  assistants: Array<Trafic & { id: AssistantId; avant: number }>;
+  avant: Trafic;
+  /** Toutes les visites du site, IA comprise. */
+  site: Trafic;
+  pages: Array<[hote: string, chemin: string, visites: number, conversions: number]>;
+  /** Ce que le site compte comme une conversion : ses événements clés, pour les visites venues des IA. */
+  evenements: Array<[nom: string, n: number]>;
+  devise: string;
+};
+export type PagePerformance = {
+  cle: string; url: string;
+  /** Réponses suivies qui la citent. */
+  citations: number; moteurs: Record<MoteurId, number>;
+  affichages: number; clics: number; visites: number; conversions: number;
+};
+/** Pourquoi une source ne se lit pas. */
+export type SouciGoogle = "rompue" | "acces" | "api" | "debit" | "indisponible" | "portee" | "configuration";
+export type LienGoogle = { gsc: string | null; ga4: { id: string; nom: string } | null };
+export type VuePerformance = {
+  /** Vrai quand un compte Google est relié à l'application. */
+  reliee: boolean;
+  lien: LienGoogle;
+  jours: number; du: string; au: string; avantDu: string; avantAu: string;
+  gsc: LectureGsc | null; ga4: LectureGa4 | null;
+  /** Heure de la lecture la plus ancienne des deux. */
+  lu: number | null;
+  soucis: { gsc?: SouciGoogle; ga4?: SouciGoogle };
+  pages: PagePerformance[];
+};
+export type VueGoogle = {
+  /** Vrai quand les deux secrets de Google sont enregistrés chez Cloudflare. */
+  configuree: boolean;
+  /** À recopier chez Google, à la lettre près. */
+  retour: string;
+  connexion: { par: string; le: number; gsc: boolean; ga4: boolean; rompue: boolean } | null;
+};
+export type ProprietesGoogle = { gsc: string[]; ga4: Array<{ id: string; nom: string; compte: string }>; soucis: { gsc?: SouciGoogle; ga4?: SouciGoogle } };
