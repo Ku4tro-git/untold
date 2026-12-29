@@ -493,6 +493,8 @@ describe("Droits de chaque rôle", () => {
       ["GET", `/api/clients/${id()}/pointage`, ["admin", "membre", "client"]],
       ["GET", `/api/clients/${id()}/sources`, ["admin", "membre", "client"]],
       ["GET", `/api/clients/${id()}/avancement`, ["admin", "membre", "client"]],
+      ["GET", `/api/clients/${id()}/ecart`, ["admin", "membre", "client"]],
+      ["GET", `/api/clients/${id()}/releves`, ["admin", "membre", "client"]],
       ["GET", `/api/clients/${id()}/export`, ["admin", "membre", "client"]],
       ["GET", `/api/clients/${id()}/partages`, ["admin", "membre"]],
       ["PATCH", `/api/clients/${id()}`, ["admin", "membre"], { ville: "Dijon" }],
@@ -538,7 +540,7 @@ describe("Droits de chaque rôle", () => {
   it("cache les autres clients à un compte client", async () => {
     const { client } = visiteurs as { client: Visiteur };
     assert.deepEqual((await client.lire("/api/clients")).corps.map((l: { id: string }) => l.id), [tessandrel]);
-    for (const suite of ["pointage", "sources", "avancement", "export", `questions/${questionLormeval}`, "pages?domaine=tessandrel.example"]) {
+    for (const suite of ["pointage", "sources", "avancement", "export", "ecart", "releves", `questions/${questionLormeval}`, "pages?domaine=tessandrel.example"]) {
       assert.equal((await client.lire(`/api/clients/${lormeval}/${suite}`)).statut, 404, suite);
     }
     // Un nom relevé chez un client ne se modifie pas en passant par la fiche d'un autre.

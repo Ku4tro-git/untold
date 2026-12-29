@@ -2,20 +2,20 @@
 
 import { assainir } from "../../commun/marqueurs.ts";
 import { MOTEURS, type MoteurId } from "../../commun/moteurs.ts";
-import { PERIODES, type Avancement, type ControleAcces, type DetailQuestion, type Filtres, type LigneExport, type PageSource, type Pointage, type Rapport, type Reponse, type SourceReponse, type VueAcces } from "../../commun/types.ts";
+import { lirePlage, PERIODES, type Avancement, type ControleAcces, type DateReleve, type DetailQuestion, type Filtres, type LigneExport, type PageSource, type Periode, type Plage, type Pointage, type Rapport, type Reponse, type SourceReponse, type VueAcces } from "../../commun/types.ts";
 import { controlerAcces } from "../acces.ts";
 import { analyser, versConnu, versMarque, type LigneGeo, type LigneMarque } from "../analyse.ts";
 import { DEMANDER_ARBITRAGE } from "../jeu.ts";
 import { versControle } from "../manches.ts";
 import { Carnet, reprendreLiens } from "../moteurs/commun.ts";
-import { calculerRecherches, calculerSources, calculerVerbatims } from "../onglets.ts";
+import { calculerEcart, calculerRecherches, calculerSources, calculerVerbatims } from "../onglets.ts";
 import { introuvable, Refus } from "../refus.ts";
 import { interrompre, lancerReleve, NOMS_CONNUS, noterNouveaute } from "../releves.ts";
 import { chargerReglages } from "../reglages.ts";
 import { AGENCE, Brut, route, TOUS, type Contexte, type Route } from "../routeur.ts";
 import { empreinte, identifiant } from "../securite/jetons.ts";
 import { choix, jeton, liste, objet, texte, texteLong } from "../valider.ts";
-import { borner, cadrer, calculerPointage, COLONNES_RELEVE, DANS_LA_TRANCHE, lierA, listerReleves, pourLecteur, versReleve, vueGardee, type Client } from "../vues.ts";
+import { cadrer, calculerPointage, COLONNES_RELEVE, DANS_LA_TRANCHE, estToute, lierA, listerReleves, pourLecteur, versReleve, vueGardee, type Client } from "../vues.ts";
 
 async function lireClient(c: Contexte): Promise<Client> {
   const client = await c.db.prepare("SELECT id, nom FROM clients WHERE id = ?1").bind(c.param("clientId")).first<Client>();
@@ -23,22 +23,41 @@ async function lireClient(c: Contexte): Promise<Client> {
   return client;
 }
 
-/** Client et filtres communs aux onglets. Un thème inconnu est refusé : il remplirait la base de vues vides. */
+/** Un ou plusieurs moteurs, remis dans l'ordre : la même sélection donne la même vue gardée. */
+function lireMoteurs(valeur: string): string {
+  if (valeur === "tous") return valeur;
+  const demandes = valeur.split(",").slice(0, 10).map((m) => choix(MOTEURS)(m, "Fournisseur"));
+  const retenus = MOTEURS.filter((m) => demandes.includes(m));
+  return retenus.length === MOTEURS.length ? "tous" : retenus.join(",");
+}
+
+/** Une plage de relevés de ce site, remise dans l'ordre des dates. Un relevé inconnu est refusé, comme une catégorie inconnue. */
+async function lireReleves(db: D1Database, clientId: string, valeur: string, nom: string): Promise<Plage> {
+  const lue = lirePlage(valeur);
+  const { results } = lue ? await db.prepare("SELECT id FROM releves WHERE client_id = ?1 AND id IN (?2, ?3) ORDER BY cree_le").bind(clientId, ...lue).all<{ id: string }>() : { results: [] };
+  if (!lue || results.length < new Set(lue).size) throw new Refus(422, "saisie", `${nom} : relevé introuvable`);
+  return `${results[0]!.id}~${results.at(-1)!.id}`;
+}
+
+/** Client et filtres communs aux onglets. Une catégorie inconnue est refusée : elle remplirait la base de vues vides. */
 async function lireDemande(c: Contexte): Promise<{ client: Client; filtres: Filtres }> {
   const lire = (nom: string): string | null => c.url.searchParams.get(nom);
-  const periode = choix(PERIODES)(lire("periode") ?? "dernier", "Période");
-  const moteur = choix(["tous", ...MOTEURS])(lire("moteur") ?? "tous", "Moteur");
+  const demandee = lire("periode") ?? "dernier";
+  const moteur = lireMoteurs(lire("moteur") ?? "tous");
   const theme = lire("theme");
   const client = await lireClient(c);
+  const periode: Periode = estToute(demandee) || !demandee.includes("~") ? choix(PERIODES)(demandee, "Période") : await lireReleves(c.db, client.id, demandee, "Période");
+  const enFace = lire("comparer");
+  const comparer = enFace === null ? null : await lireReleves(c.db, client.id, enFace, "Comparaison");
   if (theme !== null && !(await c.db.prepare("SELECT 1 FROM questions WHERE client_id = ?1 AND COALESCE(theme, '') = ?2").bind(client.id, theme).first())) {
-    throw new Refus(422, "saisie", "Thème : aucune question ne le porte");
+    throw new Refus(422, "saisie", "Catégorie : aucune question ne la porte");
   }
-  return { client, filtres: { periode, moteur, theme } };
+  return { client, filtres: { periode, moteur, theme, comparer } };
 }
 
 /** Un onglet : une vue calculée pour ces filtres, gardée en base jusqu'à la prochaine donnée. */
-const garder = (c: Contexte, nom: string, { client, filtres }: { client: Client; filtres: Filtres }, calculer: typeof calculerPointage | typeof calculerSources | typeof calculerRecherches | typeof calculerVerbatims): Promise<string> =>
-  vueGardee(c.db, client.id, `${nom}:${filtres.periode}:${filtres.moteur}${filtres.theme === null ? "" : `:${filtres.theme}`}`, c.maintenant, () => calculer(c.db, client, filtres, c.maintenant));
+const garder = (c: Contexte, nom: string, { client, filtres }: { client: Client; filtres: Filtres }, calculer: typeof calculerPointage | typeof calculerSources | typeof calculerRecherches | typeof calculerVerbatims | typeof calculerEcart): Promise<string> =>
+  vueGardee(c.db, client.id, `${nom}:${filtres.periode}:${filtres.comparer ?? ""}:${filtres.moteur}${filtres.theme === null ? "" : `:${filtres.theme}`}`, c.maintenant, () => calculer(c.db, client, filtres, c.maintenant));
 
 type LigneReponse = {
   id: string; moteur: MoteurId; origine: "api" | "application"; modele: string | null; texte: string | null; extrait: string | null;
@@ -68,13 +87,24 @@ export const routesSuivi: Route[] = [
   route("GET", "/api/clients/:clientId/verbatims", {
     acces: TOUS, agir: async (c) => new Brut(await garder(c, "verbatims", await lireDemande(c), calculerVerbatims)),
   }),
+  route("GET", "/api/clients/:clientId/ecart", {
+    acces: TOUS, agir: async (c) => new Brut(await garder(c, "ecart", await lireDemande(c), calculerEcart)),
+  }),
+  // Les dates proposées dans les filtres. Un an de relevés quotidiens tient dans la limite.
+  route("GET", "/api/clients/:clientId/releves", {
+    acces: TOUS,
+    async agir(c): Promise<DateReleve[]> {
+      const client = await lireClient(c);
+      return (await listerReleves(c.db, client.id, 400)).map(({ id, cree, prevues, recues }) => ({ id, cree, prevues, recues }));
+    },
+  }),
 
   route("GET", "/api/clients/:clientId/pages", {
     acces: TOUS,
     async agir(c): Promise<PageSource[]> {
       const { client, filtres } = await lireDemande(c);
       const domaine = texte(1, 253)(c.url.searchParams.get("domaine"), "Domaine");
-      const { voulue } = await cadrer(c.db, client, filtres.periode, await listerReleves(c.db, client.id), c.maintenant);
+      const { voulue } = await cadrer(c.db, client, filtres, await listerReleves(c.db, client.id), c.maintenant);
       const { results } = await lierA(c.db, client, filtres)(
         `SELECT url, MAX(titre) AS titre, SUM(citee) AS n, SUM(1 - citee) AS lues FROM (
            SELECT json_extract(s.value, '$.u') AS url, MAX(json_extract(s.value, '$.t')) AS titre, MAX(json_extract(s.value, '$.c')) AS citee
@@ -266,7 +296,7 @@ export const routesSuivi: Route[] = [
       const apres = c.url.searchParams.get("apres");
       const [, date, reponse] = apres === null ? [null, "0", ""] : (/^(\d{1,15})-([A-Za-z0-9_-]{1,64})$/.exec(apres) ?? []);
       if (date === undefined || reponse === undefined) throw new Refus(422, "saisie", "Suite de l'export : valeur non reconnue");
-      const { voulue } = borner(filtres.periode, await listerReleves(c.db, client.id), c.maintenant);
+      const { voulue } = await cadrer(c.db, client, filtres, await listerReleves(c.db, client.id), c.maintenant, Infinity);
       const { results } = await lierA(c.db, client, filtres)(
         `SELECT p.id, p.cree_le, q.texte, q.theme, p.moteur, p.modele, p.origine, p.nomme, p.cite, p.recherche, p.rang, p.extrait,
            (SELECT json_group_array(b.nom ORDER BY json_extract(m.value, '$.r')) FROM json_each(p.mentions) m CROSS JOIN marques b ON b.id = json_extract(m.value, '$.m')) AS suivies,
@@ -306,8 +336,8 @@ export const routesSuivi: Route[] = [
       if (maintenant - (partage.derniere_vue ?? 0) > 3_600_000) {
         await db.prepare("UPDATE partages SET derniere_vue = ?1 WHERE id = ?2").bind(maintenant, partage.id).run().catch(() => undefined);
       }
-      const pointage = JSON.parse(await vueGardee(db, partage.client_id, `pointage:${corps.periode}:tous`, maintenant,
-        () => calculerPointage(db, { id: partage.client_id, nom: partage.nom }, { periode: corps.periode, moteur: "tous", theme: null }, maintenant))) as Rapport["pointage"];
+      const pointage = JSON.parse(await vueGardee(db, partage.client_id, `pointage:${corps.periode}::tous`, maintenant,
+        () => calculerPointage(db, { id: partage.client_id, nom: partage.nom }, { periode: corps.periode, moteur: "tous", theme: null, comparer: null }, maintenant))) as Rapport["pointage"];
       return { agence: (await chargerReglages(db)).agence, expire: partage.expire_le, pointage: pourLecteur(pointage) };
     },
   }),

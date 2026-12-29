@@ -56,7 +56,7 @@ export type Banc = {
   fermer: () => Promise<void>;
 };
 
-export async function demarrer(options: { limites?: number; variables?: Record<string, string>; chemin?: string; port?: number } = {}): Promise<Banc> {
+export async function demarrer(options: { limites?: number; variables?: Record<string, string>; chemin?: string; port?: number; commeEnLigne?: boolean } = {}): Promise<Banc> {
   const appels: Appel[] = [];
   let moteur: FauxMoteur = () => ({ statut: 500, json: {} });
   const limite = options.limites ?? 100_000;
@@ -90,6 +90,11 @@ export async function demarrer(options: { limites?: number; variables?: Record<s
   const db = await mf.getD1Database("DB");
   for (const nom of readdirSync(`${RACINE}migrations`).sort()) {
     await db.batch(instructions(readFileSync(`${RACINE}migrations/${nom}`, "utf8")).map((sql) => db.prepare(sql)));
+  }
+  // Les essais posent trois fois chaque question, et classent leurs questions eux-mêmes : la plupart comptent les appels un par un.
+  if (!options.commeEnLigne) {
+    await db.prepare("CREATE TRIGGER essais AFTER INSERT ON clients BEGIN UPDATE clients SET repetitions = 3, a_classer = 0 WHERE id = NEW.id; END").run();
+    await db.prepare("CREATE TRIGGER essais_classement AFTER UPDATE OF a_classer ON clients WHEN NEW.a_classer = 1 BEGIN UPDATE clients SET a_classer = 0 WHERE id = NEW.id; END").run();
   }
   return {
     page: options.variables?.INTERFACE || PAGE, mf, db, appels,

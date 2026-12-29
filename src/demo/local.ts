@@ -54,7 +54,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(DIST, "index.html"))) throw new Error("Lancez d'abord : npm run construire");
   const vide = process.argv.includes("--vide");
   console.log(vide ? "Préparation d'une installation neuve..." : "Préparation de neuf semaines de relevés fictifs, une vingtaine de secondes...");
-  const banc = await demarrer({ variables: { TACHES_PAR_MOTEUR: "10", INTERFACE: PAGE_LOCALE } });
+  const banc = await demarrer({ commeEnLigne: true, variables: { TACHES_PAR_MOTEUR: "10", INTERFACE: PAGE_LOCALE } });
   let entree = `installation/${CODE}`;
   if (vide) banc.repondreAvec(moteursFictifs(() => 1));
   else {

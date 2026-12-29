@@ -3,7 +3,8 @@
 import { MOTEURS, profilDe, reglageParDefaut, type MoteurId } from "../commun/moteurs.ts";
 import { auDessus, juger } from "../commun/mesure.ts";
 import type { DetailQuestion, MesureMission, VueMissions, VueTerrain } from "../commun/types.ts";
-import { CleLogicielle, reponseGemini, Visiteur, type Appel, type Banc, type FauxMoteur } from "../../tests/outils.ts";
+import { CONSIGNE, familleDe } from "../commun/familles.ts";
+import { CleLogicielle, reponseGemini, trois, Visiteur, type Appel, type Banc, type FauxMoteur } from "../../tests/outils.ts";
 import { CLIENTS, hasard, repondre } from "./scenario.ts";
 
 const JOUR = 86_400_000;
@@ -42,6 +43,9 @@ export function moteursFictifs(avancee: () => number): FauxMoteur {
   return (appel) => {
     if (appel.hote.endsWith(".example")) return servirSite(appel);
     const { moteur, question } = questionDe(appel);
+    if (question.startsWith(CONSIGNE)) {
+      return trois([...question.matchAll(/^(\d+)\. (.+)$/gm)].map(([, n, texte]) => `${n}: ${familleDe(texte!)}`).join("\n"))(appel);
+    }
     const cle = `${question}|${moteur}|${avancee().toFixed(3)}`;
     const tirage = tirages.get(cle) ?? 0;
     tirages.set(cle, tirage + 1);
@@ -165,6 +169,8 @@ export async function semer(banc: Banc): Promise<{ admin: Visiteur; clients: Rec
     for (const [texte, theme] of c.questions) await admin.poster(`/api/clients/${id}/questions`, { textes: [texte], theme });
     const { questions } = (await admin.lire(`/api/clients/${id}`)).corps as { questions: Array<{ id: string }> };
     const premiere = questions.at(-1)!;
+    // Trois réponses par question : le scénario montre aussi ce que l'on voit en augmentant ce réglage.
+    await admin.envoyer("PATCH", `/api/clients/${id}`, { repetitions: 3 });
     await admin.envoyer("PATCH", `/api/clients/${id}/questions/${premiere.id}`, { theme: c.questions[0]![1] });
   }
 

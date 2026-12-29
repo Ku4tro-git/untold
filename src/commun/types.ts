@@ -5,11 +5,22 @@ import type { GenreMission, GenreTrophee, StatutMission } from "./jeu.ts";
 import type { MoteurId, ReglageMoteur } from "./moteurs.ts";
 
 export type Role = "admin" | "membre" | "client";
-export type Periode = "dernier" | "30" | "90" | "365";
 export const PERIODES = ["dernier", "30", "90", "365"] as const;
-export type FiltreMoteur = "tous" | MoteurId;
-/** Filtres communs à tous les onglets. `theme` : nul pour tous, vide pour les questions sans thème. */
-export type Filtres = { periode: Periode; moteur: FiltreMoteur; theme: string | null };
+export type PeriodeToute = (typeof PERIODES)[number];
+/** Du premier au dernier relevé choisi, par leurs identifiants. Deux fois le même : ce relevé seul. */
+export type Plage = `${string}~${string}`;
+export type Periode = PeriodeToute | Plage;
+/** "tous", ou un ou deux moteurs séparés par une virgule, dans l'ordre de MOTEURS. */
+export type FiltreMoteur = string;
+/**
+ * Filtres communs à tous les onglets. `theme` : la catégorie, nulle pour toutes, vide pour les questions pas encore
+ * classées. `comparer` : les relevés mis en face, ou nul pour ceux qui précèdent.
+ */
+export type Filtres = { periode: Periode; moteur: FiltreMoteur; theme: string | null; comparer: Plage | null };
+export const lirePlage = (valeur: string): [string, string] | null => {
+  const lue = /^([A-Za-z0-9_-]{1,64})~([A-Za-z0-9_-]{1,64})$/.exec(valeur);
+  return lue ? [lue[1]!, lue[2]!] : null;
+};
 
 export type Moi = {
   nom: string; email: string | null; role: Role; clientId: string | null; restreinte: boolean;
@@ -38,7 +49,7 @@ export type LigneClient = {
   id: string; nom: string; projet: Projet;
   /** Premier domaine de la marque du client : c'est lui qui distingue deux sites d'un même projet. */
   domaine: string | null;
-  /** Thèmes des questions, pour le filtre commun aux onglets. */
+  /** Catégories des questions, pour le filtre commun aux onglets. */
   themes: string[];
   statut: "actif" | "pause"; prochain: number | null; questions: number;
   dernier: Releve | null; enCours: boolean; moteurs: Partial<Record<MoteurId, Compte>>;
@@ -99,10 +110,28 @@ export type VueGeo = {
   enCours: boolean;
 };
 
-/** Une marque de la fiche. `themes` : réponses qui la nomment, thème par thème (clé vide : questions sans thème). */
+/** Une marque de la fiche. `themes` : réponses qui la nomment, catégorie par catégorie (clé vide : questions pas encore classées). */
 export type MarqueMesuree = {
   id: string; nom: string; estClient: boolean; couleur: Couleur; n: number; rang: number | null;
   premier: number; moteurs: Record<MoteurId, number>; themes: Record<string, number>;
+};
+
+/** Par catégorie : réponses reçues, celles qui nomment le client, au moins un concurrent suivi, ou aucune marque suivie. */
+export type LigneCategorie = { theme: string; n: number; client: number; concurrents: number; aucune: number };
+
+/** Un relevé dans la liste des dates à choisir. */
+export type DateReleve = Pick<Releve, "id" | "cree" | "prevues" | "recues">;
+
+/** Les questions dont le client est absent, et où au moins un concurrent suivi est nommé. */
+export type VueEcart = {
+  client: { id: string; nom: string };
+  depuis: number | null;
+  /** Questions qui ont reçu au moins une réponse. */
+  mesurees: number;
+  moteurs: MoteurId[];
+  concurrents: Array<{ id: string; nom: string }>;
+  /** `n` : réponses par moteur. `nommes` : par concurrent, réponses de chaque moteur qui le nomment. */
+  lignes: Array<{ id: string; texte: string; theme: string | null; n: Partial<Record<MoteurId, number>>; nommes: Record<string, Partial<Record<MoteurId, number>>> }>;
 };
 
 export type Pointage = {
@@ -114,6 +143,9 @@ export type Pointage = {
   releves: Releve[];
   total: Bilan;
   comparaison: Comparaison | null;
+  /** Les relevés choisis pour la comparaison : réponses reçues, et réponses qui nomment chaque marque suivie. Nul sans choix. */
+  enFace: { n: number; marques: Record<string, number> } | null;
+  categories: LigneCategorie[];
   parMoteur: Partial<Record<MoteurId, Bilan>>;
   questions: Array<{ id: string; texte: string; theme: string | null; active: boolean; cases: Partial<Record<MoteurId, Case>> }>;
   mouvements: Mouvement[];

@@ -5,14 +5,14 @@ import { trouver, type Marque } from "../commun/detection.ts";
 import { MOTEURS, type MoteurId } from "../commun/moteurs.ts";
 import { motsPropres } from "../commun/reperage.ts";
 import { comparer } from "../commun/statistiques.ts";
-import type { Bilan, Case, Comparaison, Compte, Ecart, Filtres, MarqueGeo, MarqueSuivie, Mesure, Mouvement, Periode, Pointage, Releve } from "../commun/types.ts";
+import { lirePlage, PERIODES, type Bilan, type Case, type Comparaison, type Compte, type Ecart, type Filtres, type LigneCategorie, type MarqueGeo, type MarqueSuivie, type Mesure, type Mouvement, type PeriodeToute, type Pointage, type Releve } from "../commun/types.ts";
 import { versMarque, type LigneMarque } from "./analyse.ts";
 
 const JOUR = 86_400_000;
 /** Une donnée nouvelle périme la vue aussitôt. Sans elle, une période glissante se décale une fois par jour. */
 const FRAICHEUR = JOUR;
 /** À augmenter quand la forme d'une vue change : celles que la version précédente a gardées ne servent plus. */
-const FORME = 5;
+const FORME = 6;
 
 export async function vueGardee(
   db: D1Database, clientId: string, nom: string, maintenant: number, calculer: () => Promise<unknown>,
@@ -50,7 +50,7 @@ const plein = (r: Releve): boolean => r.recues >= 0.5 * r.prevues;
  * "dernier" vise le dernier relevé fini qui a reçu au moins la moitié de ses réponses, et le compare au
  * précédent. Un nombre de jours compare à la période d'avant.
  */
-export function borner(periode: Periode, releves: Releve[], maintenant: number): { voulue: Tranche; avant: Tranche } {
+function borner(periode: PeriodeToute, releves: Releve[], maintenant: number): { voulue: Tranche; avant: Tranche } {
   if (periode !== "dernier") {
     const duree = Number(periode) * JOUR;
     return {
@@ -65,6 +65,30 @@ export function borner(periode: Periode, releves: Releve[], maintenant: number):
   return { voulue: cadrer(dernier), avant: cadrer(avant) };
 }
 
+/** Une plage de relevés choisie à la main. Elle s'arrête avant le relevé suivant, dont les réponses arrivent plus tard. */
+async function bornerPlage(db: D1Database, clientId: string, plage: string): Promise<Tranche> {
+  const [du, au] = lirePlage(plage) ?? ["", ""];
+  const { results } = await db.prepare(
+    `SELECT r.id, r.cree_le, (SELECT MIN(s.cree_le) FROM releves s WHERE s.client_id = ?1 AND s.recues > 0 AND s.cree_le > r.cree_le) AS suivant
+     FROM releves r WHERE r.client_id = ?1 AND r.id IN (?2, ?3) ORDER BY r.cree_le`,
+  ).bind(clientId, du, au).all<{ id: string; cree_le: number; suivant: number | null }>();
+  const [premier, dernier] = [results[0], results.at(-1)];
+  if (!premier || !dernier || (du !== au && results.length < 2)) return RIEN;
+  if (premier.id === dernier.id) return { debut: premier.cree_le, fin: premier.cree_le + PORTEE, releve: premier.id };
+  return { debut: premier.cree_le, fin: Math.min(dernier.cree_le + PORTEE, dernier.suivant ?? Infinity), releve: null };
+}
+
+/** Autant de relevés juste avant une plage qu'elle en contient, ou ceux qu'il y a. */
+async function precederPlage(db: D1Database, clientId: string, voulue: Tranche): Promise<Tranche> {
+  const { results } = await db.prepare(
+    `SELECT id, cree_le FROM releves WHERE client_id = ?1 AND recues > 0 AND cree_le < ?2 ORDER BY cree_le DESC
+     LIMIT (SELECT MAX(1, COUNT(*)) FROM releves WHERE client_id = ?1 AND recues > 0 AND cree_le >= ?2 AND cree_le < ?3 AND (?4 IS NULL OR id = ?4))`,
+  ).bind(clientId, voulue.debut, voulue.fin, voulue.releve).all<{ id: string; cree_le: number }>();
+  const premier = results.at(-1);
+  if (!premier || voulue.fin === 0) return RIEN;
+  return voulue.releve ? { debut: premier.cree_le, fin: premier.cree_le + PORTEE, releve: premier.id } : { debut: premier.cree_le, fin: voulue.debut, releve: null };
+}
+
 /**
  * La base gratuite admet cinq millions de lignes lues par jour, et chaque réponse en compte une par source et par nom.
  * Une longue période s'arrête donc aux relevés les plus récents, et l'écran le dit.
@@ -72,13 +96,16 @@ export function borner(periode: Periode, releves: Releve[], maintenant: number):
 export const REPONSES_LUES = 10_000;
 
 /** Tranches à lire, coupées entre deux relevés si elles sont trop longues. `depuis` : date de cette coupure, ou nul. */
-export async function cadrer(db: D1Database, client: Client, periode: Periode, releves: Releve[], maintenant: number, max = REPONSES_LUES): Promise<{ voulue: Tranche; avant: Tranche; depuis: number | null }> {
-  const { voulue, avant } = borner(periode, releves, maintenant);
+export async function cadrer(db: D1Database, client: Client, { periode, comparer }: Pick<Filtres, "periode" | "comparer">, releves: Releve[], maintenant: number, max = REPONSES_LUES): Promise<{ voulue: Tranche; avant: Tranche; depuis: number | null }> {
+  const bornes = estToute(periode) ? borner(periode, releves, maintenant) : null;
+  const voulue = bornes?.voulue ?? await bornerPlage(db, client.id, periode);
+  const avant = comparer ? await bornerPlage(db, client.id, comparer) : bornes?.avant ?? await precederPlage(db, client.id, voulue);
   // Un seul relevé reste sous la limite : cent questions, dix fois, chez trois moteurs.
-  if (periode === "dernier") return { voulue, avant, depuis: null };
+  if ((voulue.releve || voulue.fin === 0) && (avant.releve || avant.fin === 0)) return { voulue, avant, depuis: null };
   const { results } = await db.prepare("SELECT cree_le, recues FROM releves WHERE client_id = ?1 AND cree_le >= ?2 AND cree_le < ?3 AND recues > 0 ORDER BY cree_le DESC")
-    .bind(client.id, avant.debut, voulue.fin).all<{ cree_le: number; recues: number }>();
+    .bind(client.id, Math.min(avant.debut, voulue.debut), Math.max(avant.fin, voulue.fin)).all<{ cree_le: number; recues: number }>();
   const couper = (t: Tranche): number | null => {
+    if (t.releve) return null;
     let [lues, debut]: [number, number | null] = [0, null];
     for (const r of results) {
       if (r.cree_le < t.debut || r.cree_le >= t.fin) continue;
@@ -98,13 +125,16 @@ export const versCase = (l: LigneCase): Case => ({
   n: l.n, nomme: l.nomme, cite: l.cite, citables: l.citables, rang: l.rang === null ? null : dixieme(l.rang), traits: l.traits.slice(-TRAITS_MAX),
 });
 
+/** Une durée ou le dernier relevé, par opposition à une plage choisie. */
+export const estToute = (periode: string): periode is PeriodeToute => (PERIODES as readonly string[]).includes(periode);
+
 const dixieme = (n: number): number => Math.round(n * 10) / 10;
 const additionner = (lignes: Compte[]): Compte =>
   lignes.reduce((t, l) => ({ n: t.n + l.n, nomme: t.nomme + l.nomme, cite: t.cite + l.cite }), { n: 0, nomme: 0, cite: 0 });
 const mesurer = (lignes: Mesure[]): Mesure => ({ ...additionner(lignes), citables: lignes.reduce((t, l) => t + l.citables, 0) });
 
-/** Réponses visées par les filtres communs. Un thème vide désigne les questions sans thème. */
-export const DANS_LA_TRANCHE = `p.client_id = ?1 AND p.cree_le >= ?2 AND p.cree_le < ?3 AND (?4 = 'tous' OR p.moteur = ?4) AND (?5 IS NULL OR p.releve_id = ?5)
+/** Réponses visées par les filtres communs. Une catégorie vide désigne les questions pas encore classées. */
+export const DANS_LA_TRANCHE = `p.client_id = ?1 AND p.cree_le >= ?2 AND p.cree_le < ?3 AND (?4 = 'tous' OR instr(?4, p.moteur) > 0) AND (?5 IS NULL OR p.releve_id = ?5)
   AND (?6 IS NULL OR p.question_id IN (SELECT id FROM questions WHERE client_id = ?1 AND COALESCE(theme, '') = ?6))`;
 export const DANS_LA_PERIODE = `${DANS_LA_TRANCHE} AND p.origine = 'api'`;
 
@@ -235,12 +265,17 @@ export async function listerReleves(db: D1Database, clientId: string, limite = 4
 type LignePart = { id: string; moteur: MoteurId; theme: string; n: number; somme: number; premier: number };
 
 export async function calculerPointage(db: D1Database, client: Client, filtres: Filtres, maintenant: number): Promise<Pointage> {
-  const releves = await listerReleves(db, client.id);
-  const { voulue, avant: precedente, depuis } = await cadrer(db, client, filtres.periode, releves, maintenant);
+  const recents = await listerReleves(db, client.id);
+  const { voulue, avant: precedente, depuis } = await cadrer(db, client, filtres, recents, maintenant);
   const lier = lierA(db, client, filtres);
-  const evolutive: Tranche = { debut: releves[25]?.cree ?? 0, fin: maintenant + 1, releve: null };
+  // Les courbes suivent les 26 derniers relevés, ou ceux de la plage choisie.
+  const plage = !estToute(filtres.periode) && voulue.releve === null && voulue.fin > 0;
+  const evolutive: Tranche = plage ? voulue : { debut: recents[25]?.cree ?? 0, fin: maintenant + 1, releve: null };
+  const releves = estToute(filtres.periode) || recents.length < 40 ? recents
+    : (await db.prepare(`SELECT ${COLONNES_RELEVE} FROM releves WHERE client_id = ?1 AND recues > 0 AND cree_le >= ?2 AND cree_le < ?3 ORDER BY cree_le DESC LIMIT 400`)
+      .bind(client.id, Math.min(voulue.debut, evolutive.debut), evolutive.fin).all<LigneReleve>()).results.map(versReleve);
 
-  const [questions, marques, actuelles, avant, parts, sources, classement, etat, application] = await db.batch([
+  const [questions, marques, actuelles, avant, parts, sources, classement, etat, application, categories, enFace] = await db.batch([
     db.prepare(QUESTIONS).bind(client.id, filtres.theme),
     db.prepare("SELECT * FROM marques WHERE client_id = ?1 ORDER BY est_client DESC, cree_le").bind(client.id),
     lier(CASES, voulue),
@@ -259,11 +294,15 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
     // Compare, sur les mêmes questions, l'API et ce qui a été recopié depuis l'application.
     db.prepare(
       `SELECT p.moteur, p.origine, COUNT(*) AS n, SUM(p.nomme) AS nomme, SUM(p.cite) AS cite
-       FROM (SELECT DISTINCT question_id, moteur FROM reponses WHERE client_id = ?1 AND origine = 'application' AND cree_le >= ?2 AND (?3 = 'tous' OR moteur = ?3)
+       FROM (SELECT DISTINCT question_id, moteur FROM reponses WHERE client_id = ?1 AND origine = 'application' AND cree_le >= ?2 AND (?3 = 'tous' OR instr(?3, moteur) > 0)
          AND (?4 IS NULL OR question_id IN (SELECT id FROM questions WHERE client_id = ?1 AND COALESCE(theme, '') = ?4))) o
        CROSS JOIN reponses p ON p.question_id = o.question_id AND p.moteur = o.moteur AND p.cree_le >= ?2
        GROUP BY p.moteur, p.origine`,
     ).bind(client.id, maintenant - 90 * JOUR, filtres.moteur, filtres.theme),
+    lier(
+      `SELECT COALESCE(q.theme, '') AS theme, COUNT(*) AS n, SUM(p.nomme) AS client, SUM(json_array_length(p.mentions) > p.nomme) AS concurrents, SUM(json_array_length(p.mentions) = 0) AS aucune
+       FROM reponses p CROSS JOIN questions q ON q.id = p.question_id WHERE ${DANS_LA_PERIODE} GROUP BY 1 ORDER BY q.theme IS NULL, 1`, voulue),
+    ...(filtres.comparer ? [lier(`SELECT json_extract(m.value, '$.m') AS id, COUNT(*) AS n FROM reponses p, json_each(p.mentions) m WHERE ${DANS_LA_PERIODE} GROUP BY 1`, precedente)] : []),
   ]);
 
   const lignes = actuelles!.results as LigneCase[];
@@ -283,7 +322,7 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
     };
   };
 
-  // Une case ne compte que trois réponses en général : seul un écart qui dépasse le hasard est signalé.
+  // Une case compte peu de réponses : seul un écart qui dépasse le hasard est signalé, et sous trois réponses aucun ne le peut.
   const mouvements: Mouvement[] = [];
   for (const apres of lignes) {
     const ancienne = lignesAvant.find((l) => l.question_id === apres.question_id && l.moteur === apres.moteur);
@@ -319,6 +358,11 @@ export async function calculerPointage(db: D1Database, client: Client, filtres: 
     releves: releves.slice(0, 12),
     total: bilan,
     comparaison: mettreEnRegard(lignes, lignesAvant),
+    enFace: enFace ? {
+      n: lignesAvant.reduce((t, l) => t + l.n, 0),
+      marques: Object.fromEntries((enFace.results as Array<{ id: string; n: number }>).filter((l) => suivies.some((m) => m.id === l.id)).map((l) => [l.id, l.n])),
+    } : null,
+    categories: categories!.results as LigneCategorie[],
     parMoteur: Object.fromEntries(MOTEURS.filter((m) => lignes.some((l) => l.moteur === m)).map((m) => [m, dresser(lignes.filter((l) => l.moteur === m), partsLues.filter((l) => l.moteur === m))])),
     questions: rangerCases(questions!.results as LigneQuestion[], lignes),
     mouvements: mouvements.sort((x, y) => (y.apres.nomme / y.apres.n - y.avant.nomme / y.avant.n) - (x.apres.nomme / x.apres.n - x.avant.nomme / x.avant.n)),

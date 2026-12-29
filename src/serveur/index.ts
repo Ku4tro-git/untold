@@ -3,6 +3,7 @@ import type { Env } from "./env.ts";
 import {
   arreterTout, basePleine, choisirRelectures, cloturer, menage, noterRelecturesRatees, programmer, relire, reserver, traiter, type Paquet, type Tache,
 } from "./releves.ts";
+import { choisirClassement, classer } from "./classement.ts";
 import { arbitrer, choisirArbitrage } from "./jeu.ts";
 import { chargerReglages } from "./reglages.ts";
 import { repondre } from "./routeur.ts";
@@ -33,9 +34,12 @@ export class Releveur extends WorkerEntrypoint<Env> {
   async arbitrer(clientId: string): Promise<void> {
     await arbitrer(this.env.DB, clientId);
   }
+  async classer(site: { id: string; essai: number }): Promise<void> {
+    await classer(this.env, site, Date.now());
+  }
 }
 
-type Interne = { Releveur: Pick<Releveur, "traiter" | "relire" | "trier" | "arbitrer"> };
+type Interne = { Releveur: Pick<Releveur, "traiter" | "relire" | "trier" | "arbitrer" | "classer"> };
 
 export async function passage(env: Env, interne: Interne["Releveur"], maintenant: number): Promise<void> {
   // Une minute par nuit est réservée au ménage, même quand un relevé est en cours.
@@ -44,6 +48,7 @@ export async function passage(env: Env, interne: Interne["Releveur"], maintenant
   const octets = await cloturer(env.DB, maintenant);
   await programmer(env, maintenant);
   if (basePleine(env, octets)) return arreterTout(env.DB, maintenant);
+  await suivre("classement", await choisirClassement(env.DB), (site) => interne.classer(site));
   await suivre("tri", await choisirTri(env.DB), (clientId) => interne.trier(clientId));
   // Après le tri : un site dont les réponses viennent d'être lues est arbitré dans la même minute.
   await suivre("arbitrage", await choisirArbitrage(env.DB), (clientId) => interne.arbitrer(clientId));
