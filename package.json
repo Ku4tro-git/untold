@@ -11,7 +11,7 @@
     "mettre-en-ligne": "node scripts/mettre-en-ligne.mjs",
     "construire": "node scripts/construire.mjs",
     "essayer": "node scripts/construire.mjs && node src/demo/local.ts",
-    "tester": "tsc -p tsconfig.serveur.json && tsc -p tsconfig.interface.json && node --test --test-concurrency=1 tests/coeur.test.ts tests/securite.test.ts tests/releves.test.ts tests/budget.test.ts tests/mesure.test.ts tests/concurrents.test.ts tests/onglets.test.ts tests/jeu.test.ts tests/regle.test.ts tests/couleurs.test.ts tests/hasard.test.ts tests/tableaux.test.ts tests/sentiment.test.ts tests/plan.test.ts tests/analyse.test.ts tests/google.test.ts tests/mise-en-ligne.test.ts",
+    "tester": "tsc -p tsconfig.serveur.json && tsc -p tsconfig.interface.json && node --test --test-concurrency=1 tests/coeur.test.ts tests/securite.test.ts tests/injection.test.ts tests/releves.test.ts tests/budget.test.ts tests/mesure.test.ts tests/concurrents.test.ts tests/onglets.test.ts tests/jeu.test.ts tests/regle.test.ts tests/couleurs.test.ts tests/hasard.test.ts tests/tableaux.test.ts tests/sentiment.test.ts tests/plan.test.ts tests/analyse.test.ts tests/google.test.ts tests/mise-en-ligne.test.ts",
     "verifier": "npm run tester && npm audit --omit=dev",
     "parcours": "node scripts/construire.mjs && node tests/parcours.mjs"
   },
