@@ -145,7 +145,7 @@ Si le journal de Cloudflare affiche souvent l'erreur 1102 (temps de calcul dépa
 
 ## Avant d'ouvrir l'accès à vos clients
 
-Les pages Mentions légales, Confidentialité et Conditions d'utilisation contiennent des passages entre crochets à compléter dans `src/interface/pages/legal.tsx`, puis à faire relire par un juriste.
+Les pages Mentions légales, Confidentialité et Conditions d'utilisation portent l'identité de l'éditeur, inscrite en haut de `src/interface/pages/legal.tsx`. Il y reste des passages entre crochets à compléter, puis l'ensemble est à faire relire par un juriste.
 
 ## Licences
 
