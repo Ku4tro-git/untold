@@ -307,9 +307,23 @@ const photo = async (page, nom, entiere = true) => {
       const [fichier] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporter" }).click()]);
       verifier(fichier.suggestedFilename() === "untold-menuiserie-tessandrel.csv", "export CSV téléchargé");
       await fichier.saveAs(`${CAPTURES}/export.csv`);
-      await page.locator(".courbe > svg").first().hover({ position: { x: 300, y: 120 } });
-      await page.locator(".bulle").waitFor();
+      // La légende suit le relevé visé, puis revient au dernier. Toucher un nom isole sa ligne.
+      const legende = page.locator(".courbe .noms").first();
+      const auRepos = await legende.innerText();
+      await page.locator(".courbe .dessin > svg").first().hover({ position: { x: nom === "bureau" ? 300 : 160, y: 120 } });
+      await page.locator(".viseur").waitFor({ state: "attached" });
+      verifier((await legende.innerText()) !== auRepos, "la légende donne les chiffres du relevé visé");
       await page.locator(".courbe").first().screenshot({ path: `${CAPTURES}/courbe-survol.png` });
+      await page.mouse.move(0, 0);
+      await page.locator(".viseur").waitFor({ state: "detached" });
+      verifier((await legende.innerText()) === auRepos, "puis revient au dernier relevé");
+      const isolees = page.locator(".courbe").first().locator(".dessin path.ligne.estompee");
+      await legende.locator("button.cliente").click();
+      await page.mouse.move(0, 0);
+      verifier((await isolees.count()) === (await legende.locator("button").count()) - 1, "un nom touché isole sa ligne");
+      await legende.locator("button.cliente").click();
+      await page.mouse.move(0, 0);
+      verifier((await isolees.count()) === 0, "touché de nouveau, il rend les autres");
     }
     if (nom === "bureau") {
       // Le filtre : marques suivies d'un côté, marques nommées par les moteurs de l'autre.

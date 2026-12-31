@@ -99,7 +99,7 @@ function Place({ p }: { p: Pointage }) {
   const total = p.total.n;
   const doute = (net: boolean): string => (net ? "" : ", trop peu pour conclure");
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Place parmi les marques suivies</h2>
       <div class="place">
         <Jauge place={place} sur={sur} nom={client} />

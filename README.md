@@ -16,7 +16,7 @@ Un projet réunit un ou plusieurs sites, trente au plus. Chaque site a sa marque
 
 | Onglet | Ce qu'on y lit |
 |---|---|
-| Aperçu | L'état du terrain, une synthèse en phrases tirée des chiffres par des règles fixes, ce qui a changé, puis la présence, les citations, la place moyenne et la part de voix de chaque moteur. Dessous, les courbes, le camembert des parts de voix et l'histogramme par catégorie |
+| Aperçu | L'état du terrain, une synthèse en phrases tirée des chiffres par des règles fixes, ce qui a changé, puis la présence, les citations, la place moyenne et la part de voix de chaque moteur. Dessous, les courbes, l'anneau des parts de voix et l'histogramme par catégorie |
 | Terrain | Le plateau : qui tient chaque question chez chaque moteur, ce que le dernier relevé a changé, l'objectif fixé par l'agence. Les trophées, avec la phrase qui a gagné chacun, sont à côté |
 | Plan d'actions | Ce qui freine la marque, en quelques actions classées par impact, avec étapes, responsable et échéance. Réservé à l'agence |
 | Missions | Les questions à reprendre, les sites où figurer, les pages lues sans être citées et les robots à laisser entrer. Une mission prise est mesurée par les relevés suivants. Réservé à l'agence |
@@ -29,11 +29,11 @@ Un projet réunit un ou plusieurs sites, trente au plus. Chaque site a sa marque
 
 La période, les fournisseurs de réponses et la catégorie choisis dans un onglet restent en place dans les autres. "Relevés choisis" remplace la période par un relevé précis, ou par tous ceux compris entre deux dates. "Comparé aux relevés" choisit de la même façon ceux à mettre en face : l'aperçu et l'onglet Concurrents ajoutent alors un tableau des deux côtés, marque par marque. Changer de filtre ou d'onglet ne coûte rien : tout vient des réponses déjà reçues. Le genre d'un site (annuaire, presse, réseau) vient d'une liste de sites connus et de quelques mots du domaine. Un site non reconnu est rangé dans "Autres sites".
 
-La courbe est lissée entre deux relevés. Elle passe par chaque valeur mesurée et ne dépasse jamais les deux qui l'encadrent. La bulle et le tableau donnent les chiffres d'origine.
+La courbe est lissée entre deux relevés. Elle passe par chaque valeur mesurée et ne dépasse jamais les deux qui l'encadrent. La légende donne les chiffres d'origine du dernier relevé, ou de celui qu'on vise. Toucher un nom isole sa ligne. Le tableau, sous la courbe, les donne tous.
 
 ## Les graphiques et les catégories
 
-L'indice de visibilité est le nombre de réponses, sur 100, qui nomment une marque. Une courbe par marque suivie le montre relevé par relevé. La part de voix est la part de chaque marque dans toutes les mentions de marques suivies : une seconde courbe donne son historique, et le camembert celle du dernier relevé.
+L'indice de visibilité est le nombre de réponses, sur 100, qui nomment une marque. Une courbe par marque suivie le montre relevé par relevé. La part de voix est la part de chaque marque dans toutes les mentions de marques suivies : une seconde courbe donne son historique, et l'anneau celle du dernier relevé.
 
 Untold range lui-même les questions en catégories, dans les minutes qui suivent leur ajout, avec le modèle le moins cher parmi ceux dont la clé est enregistrée. Cent questions coûtent moins d'un centime. Sans clé, plafond atteint ou après trois échecs, des mots repérés dans la question suffisent à la ranger. L'histogramme donne ensuite trois taux par catégorie : la marque est nommée, au moins un concurrent est nommé, aucune source n'est citée. Le troisième ne compte que les réponses obtenues avec une recherche web : Gemini, interrogé sans elle au départ, n'y entre pas.
 

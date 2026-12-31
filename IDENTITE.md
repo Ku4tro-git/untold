@@ -55,40 +55,44 @@ Les douze signes des trophées sont faits des mêmes éléments : trait vert, so
 
 ## Couleurs
 
-Deux couleurs principales, froides, sont réservées au client : le vert quand une réponse le nomme, le bleu quand elle cite son site. Cinq couleurs secondaires, chaudes, vont à ses concurrents suivis et ne servent que sur les courbes et le camembert, là où des lignes se croisent et où des parts se touchent. Dans une liste, le nom écrit devant suffit : les traits des autres marques y sont gris. Un bouton, un titre ou un menu ne porte aucune des sept. Les logos des fournisseurs gardent les couleurs de leurs marques, seule exception à cette palette.
+Deux couleurs principales, froides, sont réservées au client : le vert quand une réponse le nomme, le bleu quand elle cite son site. Cinq couleurs secondaires, douces, vont à ses concurrents suivis et ne servent que sur les courbes et l'anneau des parts de voix, là où des lignes se croisent et où des parts se touchent. Dans une liste, le nom écrit devant suffit : les traits des autres marques y sont gris. Un bouton, un titre ou un menu ne porte aucune des sept. Une huitième, le pêche, ne sert qu'aux blocs du profil des questions, du clair au soutenu. Les logos des fournisseurs gardent les couleurs de leurs marques, seule exception à cette palette.
 
 | Couleur | Rôle | Clair | Sombre |
 |---|---|---|---|
-| Vert | le client est nommé | #178e79 | #3fa98f |
-| Bleu | son site est cité | #1949ac | #5f8bcf |
-| Ocre | premier concurrent | #b28804 | #c5a63e |
-| Terre cuite | deuxième | #c34a28 | #d96945 |
-| Prune | troisième | #87235c | #a24f7f |
-| Rose | quatrième | #d468a6 | #dfa1c7 |
-| Brun | cinquième | #794400 | #896127 |
-| Gris | sites tiers, marques sans couleur | #7f8a84 | #77817c |
-| Vert profond | case tenue, branche acquise du tracé | #0f7a67 | #3fa98f |
-| Vert pâle | nom du client surligné, case à confirmer | #c3efdf | #17463c |
-| Gris soutenu | case prise par un concurrent | #d6dcd8 | #313935 |
-| Bleu pâle | page de son site surlignée | #d5e1fb | #20375f |
-| Vert très pâle | marge d'erreur de sa courbe | #dcf1ea | #1a2f2a |
+| Vert | le client est nommé | #4ba091 | #3b9683 |
+| Bleu | son site est cité | #3d6cae | #a2caff |
+| Ocre | premier concurrent | #ccb154 | #b8a764 |
+| Terre cuite | deuxième | #cf755e | #ffc0af |
+| Lavande | troisième | #908dda | #7e71ad |
+| Rose | quatrième | #ee99c7 | #cc90bc |
+| Brun | cinquième | #7a6952 | #a66c43 |
+| Gris | sites tiers, marques sans couleur | #8a938e | #77817c |
+| Gris clair | barres sans marque, ton neutre | #b4bcb8 | #5f6964 |
+| Pêche | étapes d'achat, intention, avec ou sans marque | #eba679 | #94674c |
+| Vert, texte foncé dessus | case tenue, branche acquise du tracé | #4ba091 | #3b9683 |
+| Vert pâle | nom du client surligné, case à confirmer | #d3eee4 | #1d4238 |
+| Gris soutenu | case prise par un concurrent | #e0e5e2 | #313935 |
+| Bleu pâle | page de son site surlignée | #dfe8f9 | #263a5a |
+| Vert très pâle | marge d'erreur de sa courbe | #e6f4ef | #1b2c27 |
 
 | Fonds et textes | Clair | Sombre |
 |---|---|---|
-| Page | #f5f6f5 | #121514 |
-| Carte et champ | #fcfdfc | #191d1b |
-| Surface haute | #eaedeb | #242a27 |
-| Texte, boutons principaux | #151917 | #e9edeb |
-| Texte secondaire | #4a524e | #a9b2ad |
-| Texte atténué | #5f6964 | #8f9994 |
+| Page | #ffffff | #121514 |
+| Carte et champ | #ffffff | #191d1b |
+| Surface haute | #f2f4f3 | #242a27 |
+| Texte, boutons principaux | #222826 | #e9edeb |
+| Texte secondaire | #555e59 | #a9b2ad |
+| Texte atténué | #67706b | #8f9994 |
 
 Un concurrent prend la première couleur libre en entrant dans la fiche et la garde tant qu'il est suivi, quel que soit son rang : d'un mois à l'autre, un rapport montre la même marque dans la même couleur. À partir du sixième, les concurrents restent en gris. Quand l'un des cinq part, sa couleur va au plus ancien de ceux qui n'en avaient pas.
 
-Sur la courbe, le client a une ligne deux fois plus épaisse que les autres, posée sur sa marge d'erreur. Les lignes sont lissées entre deux relevés sans jamais dépasser une valeur mesurée. Un trait continu désigne une marque qui a sa couleur, un trait interrompu une marque grise. Dans l'histogramme par catégorie, le vert est au client et le gris à l'ensemble des concurrents. Un contour en tirets, sans couleur, compte les réponses qui ne citent aucune source. Dans une réponse, une marque suivie est soulignée, une marque hors de la fiche l'est en pointillé. Dans la jauge des places, la case du client est verte et les autres sont grises.
+Sur la courbe, le client a une ligne de 4 pixels, contre 2,5 pour les autres, posée sur sa marge d'erreur. Les lignes sont lissées entre deux relevés sans jamais dépasser une valeur mesurée. Un trait continu désigne une marque qui a sa couleur, un trait interrompu une marque grise. Dans l'histogramme par catégorie, le vert est au client et le gris à l'ensemble des concurrents. Des hachures grises comptent les réponses qui ne citent aucune source. Dans une réponse, une marque suivie est soulignée, une marque hors de la fiche l'est en pointillé. Dans la jauge des places, la case du client est verte et les autres sont grises.
 
-Dans l'onglet Sentiment, la barre des tons emprunte les couleurs d'état : hausse pour favorable, alerte pour une réserve, baisse pour une critique, gris pour neutre. L'ordre ne change jamais et les nombres sont écrits à côté. Sur la courbe, une action terminée est un trait vertical pointillé, gris, avec un numéro repris dans la liste en dessous.
+Chaque graphique vit dans une carte : même fond blanc que la page en clair, un cran plus clair qu'elle en sombre, filet de 1 pixel, coins de 12, aucune ombre. Les tableaux restent posés sur la page. Le numéro d'une action et l'aiguille de la jauge prennent la couleur du texte. Les noms et les valeurs d'une courbe se lisent dans sa légende, à droite sur un écran large et dessous sur un téléphone. Une répartition qui fait cent se dessine en blocs, du pêche clair au pêche soutenu dans l'ordre du parcours d'achat, avec la part écrite dedans. Un classement se dessine en barres pâles, derrière le texte. Une barre se lit dans un rail qui va de 0 à 100.
 
-Tous les textes dépassent un contraste de 4,5 sur leur fond, tous les traits un contraste de 3. Les sept couleurs se distinguent deux à deux dans les deux thèmes, pour une vision courante comme pour une personne qui ne perçoit pas le rouge ou le vert. `tests/couleurs.test.ts` le mesure : pour changer une teinte, modifiez `src/interface/style.css`, puis lancez les tests.
+Dans l'onglet Sentiment, les blocs et les barres des tons sont verts pour favorable, ambrés pour une réserve, corail pour une critique, gris pour neutre. L'ordre ne change jamais et les nombres sont écrits à côté. Sur la courbe, une action terminée est un trait vertical pointillé, gris, avec un numéro repris dans la liste en dessous.
+
+Tous les textes dépassent un contraste de 4,5 sur leur fond. Le vert, le bleu et le gris des traits dépassent 3. Les teintes des concurrents, plus claires, dépassent 2 : la légende écrit toujours leur nom et leur valeur. Les couleurs qui se croisent sur un graphique se distinguent deux à deux dans les deux thèmes, pour une vision courante comme pour une personne qui ne perçoit pas le rouge ou le vert. `tests/couleurs.test.ts` le mesure : pour changer une teinte, modifiez `src/interface/style.css`, puis lancez les tests.
 
 ## Typographie
 
