@@ -34,7 +34,7 @@ function Histoire({ manches }: { manches: Manche[] }) {
   const premiere = manches[0]!;
   const derniere = manches.at(-1)!;
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Relevé après relevé</h2>
       <ol class="colonnes" style={{ "--n": manches.length }}>{manches.map((m) => (
         <li key={m.releve} title={`${dateLongue(m.date)} : ${m.tenues} sur ${m.cases}`}>

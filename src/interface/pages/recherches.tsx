@@ -10,6 +10,7 @@ import type { Case, DetailQuestion, FiltreMoteur, Reponse, VueRecherches } from 
 import { useDonnees } from "../api.ts";
 import { Attendre, Selection, useTitre } from "../composants/base.tsx";
 import { EnteteSite } from "../composants/cadre.tsx";
+import { Blocs } from "../composants/graphiques.tsx";
 import { Icone } from "../composants/icones.tsx";
 import { NomMoteur, NomsMoteurs } from "../composants/moteur.tsx";
 import { TexteReponse } from "../composants/texte.tsx";
@@ -118,21 +119,22 @@ function Profils({ questions, nom, choix, choisir }: { questions: Profilee[]; no
     { axe: "marque", titre: "Avec ou sans marque", valeurs: PORTEES.map((p) => [p, nommerPortee(p, nom)]) },
   ];
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Profil des questions</h2>
       <div class="profils">{axes.map(({ axe, titre, valeurs }) => (
         <div key={axe}>
           <h3>{titre}</h3>
-          <ul class="parts">{valeurs.map(([valeur, libelle]) => {
+          <Blocs libelle={titre} parts={valeurs.map(([valeur, libelle], i) => ({ cle: valeur, nom: libelle, n: questions.filter((q) => q.profil[axe] === valeur).length, classe: `palier-${i + 1}` }))} />
+          <ul class="profil">{valeurs.map(([valeur, libelle], i) => {
             const siennes = questions.filter((q) => q.profil[axe] === valeur);
             const { k, n } = compte(siennes.flatMap((q) => Object.values(q.cases)));
             const ici = choix?.axe === axe && choix.valeur === valeur;
             return (
               <li key={valeur}>
+                <span class={`pastille palier-${i + 1}`} aria-hidden="true" />
                 <button type="button" class="lien" aria-pressed={ici} disabled={siennes.length === 0} onClick={() => choisir(ici ? null : { axe, valeur })}>{libelle}</button>
-                <span class="piste"><span class="faite" style={{ width: `${(siennes.length / questions.length) * 100}%` }} /></span>
-                <strong>{taux(siennes.length, questions.length)}</strong>
-                <span class="discret">{siennes.length === 0 ? "aucune question" : `${compter(siennes.length, "question")}${n > 0 ? `, marque nommée à ${taux(k, n)}` : ""}`}</span>
+                <span class="discret">{siennes.length === 0 ? "Aucune question" : compter(siennes.length, "question")}</span>
+                {n > 0 && <span class="nommee"><span class="rail" aria-hidden="true"><span style={{ width: `${(k / n) * 100}%` }} /></span><span class="discret">Marque nommée à {taux(k, n)}</span></span>}
               </li>
             );
           })}</ul>

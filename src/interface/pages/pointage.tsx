@@ -128,7 +128,7 @@ export function PartDeVoix({ marques }: { marques: Comptee[] }) {
 
 /** Les marques de la fiche. */
 export const QuiEstNomme = ({ p, children }: { p: Pointage; children?: ComponentChildren }) => (
-  <section class="bloc">
+  <section class="bloc carte">
     <h2>Qui est nommé</h2>
     <Depouillement marques={p.marques} n={p.total.n} />
     <PartDeVoix marques={p.marques} />
@@ -141,7 +141,7 @@ export function Evolution({ p, comparees = "suivies", reperes }: { p: Pointage; 
   const { marques, evolution, toutes } = lire(p, comparees);
   const grises = toutes && marques.some((m) => m.suivie === false && m.n > 0);
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Indice de visibilité{evolution.length > 1 && <span class="discret">{evolution.length} relevés</span>}</h2>
       <p class="aide">Sur 100 réponses, combien nomment la marque</p>
       {evolution.length < 2 ? <p class="discret">La courbe commence au deuxième relevé</p>
@@ -150,15 +150,15 @@ export function Evolution({ p, comparees = "suivies", reperes }: { p: Pointage; 
   );
 }
 
-/** L'historique en courbe, le dernier relevé en camembert. Toujours entre les marques de la fiche, comme la part de voix du bilan. */
+/** L'historique en courbe, le dernier relevé en anneau. Toujours entre les marques de la fiche, comme la part de voix du bilan. */
 export function PartsDeVoix({ p }: { p: Pointage }) {
   if (p.marques.length < 2) return null;
   const parlants = p.evolution.filter((e) => p.marques.some((m) => e.marques[m.id]));
-  // Un seul relevé choisi : le camembert le montre. Sinon, celui qui finit la courbe.
+  // Un seul relevé choisi : l'anneau le montre. Sinon, celui qui finit la courbe.
   const vu = p.evolution.find((e) => e.releveId === p.releve?.id) ?? p.evolution.at(-1);
   if (!vu) return null;
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Parts de voix</h2>
       <p class="aide">Sur 100 mentions d'une marque de la fiche, combien reviennent à chacune</p>
       <div class="voix-tracees">
@@ -234,7 +234,7 @@ export function ParCategorie({ p, filtrer }: { p: Pointage; filtrer?: (theme: st
   const base = citables === 0 ? "Aucune de ces réponses ne vient d'une recherche web : les sources citées ne se mesurent pas ici."
     : citables < n ? `"Aucune source citée" se calcule sur ${compter(citables, "réponse")} : un moteur interrogé sans recherche web ne peut citer aucun site.` : null;
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Présence par catégorie de questions</h2>
       <Histogramme lignes={lignes} client={p.client.nom} concurrents={suivis} {...(filtrer && { choisir: filtrer })} />
       <p class="discret note">{suivis ? "Une réponse peut nommer la marque et un concurrent : les barres d'une catégorie ne s'additionnent pas." : "Ajoutez des concurrents dans la fiche pour les voir ici."}{base && ` ${base}`}</p>

@@ -8,6 +8,7 @@ import type { ComptesTon, VueAffirmations, VueSentiment } from "../../commun/typ
 import { envoyer, useAction, useDonnees } from "../api.ts";
 import { Attendre, Avis, Bouton, useAnnonce, useTitre } from "../composants/base.tsx";
 import { EnteteSite, useSession } from "../composants/cadre.tsx";
+import { Blocs, Fond } from "../composants/graphiques.tsx";
 import { NomMoteur, NomsMoteurs } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { BarreFiltres, Coupure, useFiltres, useSite } from "../filtres.tsx";
@@ -16,6 +17,7 @@ import { NOMS_MOTIFS } from "../plan.ts";
 import { Lien } from "../routeur.tsx";
 
 const NOMS: Record<Ton, [string, string]> = { positif: ["favorable", "favorables"], neutre: ["neutre", "neutres"], reserve: ["avec réserve", "avec réserve"], negatif: ["critique", "critiques"] };
+const TITRES: Record<Ton, string> = { positif: "Favorable", neutre: "Neutre", reserve: "Avec réserve", negatif: "Critique" };
 const totaliser = (c: ComptesTon): number => TONS.reduce((t, ton) => t + c[ton], 0);
 const ajouter = (tous: ComptesTon[]): ComptesTon => tous.reduce((t, c) => ({ positif: t.positif + c.positif, neutre: t.neutre + c.neutre, reserve: t.reserve + c.reserve, negatif: t.negatif + c.negatif }), { positif: 0, neutre: 0, reserve: 0, negatif: 0 });
 
@@ -33,14 +35,12 @@ function Tons({ v }: { v: VueSentiment }) {
   const [mal, malAvant] = [total.reserve + total.negatif, v.avant.reserve + v.avant.negatif];
   const ecart = comparer(mal, n, malAvant, avant);
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Ton des réponses</h2>
       <p class="resume-tons">{mal === 0 ? <>Aucune critique ni réserve dans les {compter(n, "réponse lue", "réponses lues")}</> : <><strong>{taux(mal, n)}</strong> des réponses lues portent une critique ou une réserve, {nombre(mal)} sur {nombre(n)}{ecart && `. ${taux(malAvant, avant)} sur la période d'avant${ecart.net ? "" : ", trop peu pour conclure"}`}</>}</p>
-      <ul class="legende">{TONS.map((t) => <li key={t}><span class={`pastille-ton ${t}`} aria-hidden="true" />{{ positif: "Favorable", neutre: "Neutre", reserve: "Avec réserve", negatif: "Critique" }[t]}</li>)}</ul>
-      <ul class="tons">
-        {presents.length > 1 && <li><strong>Ensemble</strong><Barre comptes={total} /><span class="discret">{detailler(total)}</span></li>}
-        {presents.map((m) => <li key={m}><NomMoteur moteur={m} /><Barre comptes={v.moteurs[m]!} /><span class="discret">{detailler(v.moteurs[m]!)}</span></li>)}
-      </ul>
+      <Blocs libelle="Ton des réponses lues" parts={TONS.map((t) => ({ cle: t, nom: TITRES[t], n: total[t], classe: t }))} />
+      <ul class="legende">{TONS.map((t) => <li key={t}><span class={`pastille-ton ${t}`} aria-hidden="true" />{TITRES[t]} <strong>{nombre(total[t])}</strong></li>)}</ul>
+      {presents.length > 1 && <ul class="tons">{presents.map((m) => <li key={m}><NomMoteur moteur={m} /><Barre comptes={v.moteurs[m]!} /><span class="discret">{detailler(v.moteurs[m]!)}</span></li>)}</ul>}
     </section>
   );
 }
@@ -51,17 +51,17 @@ function Themes({ v, motif, choisir }: { v: VueSentiment; motif: Motif | null; c
   if (avis === 0) return null;
   const plus = Math.max(...v.eloges.map((l) => l.n), ...v.reproches.map((l) => l.n));
   const liste = (lignes: VueSentiment["eloges"], filtre: boolean) => (
-    <ul class="parts themes">{lignes.map((l) => (
+    <ul class={`parts themes ${filtre ? "reserve" : "positif"}`}>{lignes.map((l) => (
       <li key={l.motif}>
         {filtre ? <button type="button" class="lien" aria-pressed={motif === l.motif} onClick={() => choisir(motif === l.motif ? null : l.motif)}>{NOMS_MOTIFS[l.motif]}</button> : <span>{NOMS_MOTIFS[l.motif]}</span>}
-        <span class="piste"><span class="faite" style={{ width: `${(l.n / plus) * 100}%` }} /></span>
+        <Fond n={l.n} plus={plus} />
         <strong>{taux(l.n, avis)}</strong>
         <span class="discret">{compter(l.n, "réponse")}{l.mots.length > 0 && ` : ${enumerer(l.mots.map((m) => `"${m}"`))}`}</span>
       </li>
     ))}</ul>
   );
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Thèmes</h2>
       <p class="aide">Part de chaque thème dans les {compter(avis, "réponse qui porte", "réponses qui portent")} un avis, avec les mots employés</p>
       <div class="duo deux-themes">

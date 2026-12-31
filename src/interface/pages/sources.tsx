@@ -9,6 +9,7 @@ import type { LignePage, LigneSource, PageSource, VueSources } from "../../commu
 import { useDonnees } from "../api.ts";
 import { Attendre, Selection, useTitre } from "../composants/base.tsx";
 import { EnteteSite } from "../composants/cadre.tsx";
+import { Fond } from "../composants/graphiques.tsx";
 import { NomMoteur } from "../composants/moteur.tsx";
 import { LienExterne } from "../composants/texte.tsx";
 import { BarreFiltres, Coupure, useFiltres, useRetenu, useSite } from "../filtres.tsx";
@@ -45,12 +46,12 @@ function Origine({ sources, citations, genre, choisir }: { sources: Array<Genree
     .filter((p) => p.n > 0 || p.g === "client").sort((a, b) => b.n - a.n);
   const plus = Math.max(...parts.map((p) => p.n), 1);
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>D'où viennent les citations</h2>
       <ul class="parts">{parts.map(({ g, n, sites }) => (
         <li key={g} class={g === "client" ? "du-client" : undefined}>
           <button type="button" class="lien" aria-pressed={genre === g} onClick={() => choisir(genre === g ? "tous" : g)}>{NOMS_GENRES[g]}</button>
-          <span class="piste"><span class="faite" style={{ width: `${(n / plus) * 100}%` }} /></span>
+          <Fond n={n} plus={plus} />
           <strong>{taux(n, citations)}</strong>
           <span class="discret">{n === 0 ? "aucune citation" : `${compter(n, "citation")}, ${compter(sites, "site")}`}</span>
         </li>
@@ -69,12 +70,12 @@ function FormatsCites({ pages, citations, format, choisir }: { pages: PageLue[];
     .filter((p) => p.n > 0).sort((a, b) => Number(a.f === "autre") - Number(b.f === "autre") || b.n - a.n);
   const plus = Math.max(...parts.map((p) => p.n));
   return (
-    <section class="bloc">
+    <section class="bloc carte">
       <h2>Formats des pages citées</h2>
       <ul class="parts">{parts.map(({ f, n, pages: combien }) => (
         <li key={f}>
           <button type="button" class="lien" aria-pressed={format === f} onClick={() => choisir(format === f ? "tous" : f)}>{NOMS_FORMATS[f]}</button>
-          <span class="piste"><span class="faite" style={{ width: `${(n / plus) * 100}%` }} /></span>
+          <Fond n={n} plus={plus} />
           <strong>{taux(n, total)}</strong>
           <span class="discret">{compter(n, "citation")}, {compter(combien, "page")}</span>
         </li>

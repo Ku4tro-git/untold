@@ -49,15 +49,31 @@ describe("Palette", () => {
     const t = THEMES[theme];
     it(`${theme} : les sept couleurs se détachent du fond, les textes se lisent`, () => {
       for (const fond of ["page", "carte"]) {
-        for (const nom of [...SERIES, "neutre"]) assert.ok(contraste(t[nom]!, t[fond]!) >= 3, `${nom} sur ${fond} : ${contraste(t[nom]!, t[fond]!).toFixed(2)}`);
+        // Les concurrents ont des teintes plus claires : la légende écrit leur nom et leur valeur à côté de chaque ligne.
+        for (const nom of [...SERIES, "neutre"]) assert.ok(contraste(t[nom]!, t[fond]!) >= (nom.startsWith("teinte") ? 2 : 3), `${nom} sur ${fond} : ${contraste(t[nom]!, t[fond]!).toFixed(2)}`);
         for (const nom of ["texte", "texte-2", "texte-3", "hausse", "baisse", "alerte"]) assert.ok(contraste(t[nom]!, t[fond]!) >= 4.5, `${nom} sur ${fond}`);
       }
+      for (const nom of ["texte", "texte-2", "texte-3"]) assert.ok(contraste(t[nom]!, t.haut!) >= 4.5, `${nom} sur haut : ${contraste(t[nom]!, t.haut!).toFixed(2)}`);
+      assert.ok(contraste(t["sur-tenue"]!, t.tenue!) >= 4.5, "le mot écrit dans une case tenue");
+      assert.ok(contraste(t["alerte"]!, t["alerte-fond"]!) >= 4.5 && contraste(t["baisse"]!, t["erreur-fond"]!) >= 4.5, "les messages sur leur fond");
       for (const fond of ["surligne", "surligne-site"]) assert.ok(contraste(t.texte!, t[fond]!) >= 7, `texte sur ${fond}`);
+    });
+    it(`${theme} : un texte écrit sur une barre ou un bloc teinté se lit`, () => {
+      // Les teintes se mélangent dans style.css : on relit chaque part de couleur, puis on refait le mélange.
+      const part = (debut: string): number => Number(STYLE.slice(STYLE.indexOf(debut)).match(/color-mix\(in srgb, var\(--[\w-]+\) (\d+)%/)![1]) / 100;
+      const meler = (nom: string, p: number): string => `#${[1, 3, 5].map((i) => Math.round(p * parseInt(t[nom]!.slice(i, i + 2), 16) + (1 - p) * parseInt(t.carte!.slice(i, i + 2), 16)).toString(16).padStart(2, "0")).join("")}`;
+      const tons = ["ton-hausse", "gris", "ton-alerte", "ton-baisse"];
+      const blocs = [...[1, 2, 3].map((n) => meler("etape", part(`.palier-${n} {`))), ...tons.map((nom) => meler(nom, part(".blocs > :is(")))];
+      for (const bloc of blocs) assert.ok(contraste(t.texte!, bloc) >= 4.5, `texte sur ${bloc} : ${contraste(t.texte!, bloc).toFixed(2)}`);
+      const barres = [t.haut!, t["surligne-site"]!, ...tons.map((nom) => meler(nom, part(".themes .fond")))];
+      for (const barre of barres) for (const nom of ["texte", "texte-2"]) assert.ok(contraste(t[nom]!, barre) >= 4.5, `${nom} sur ${barre} : ${contraste(t[nom]!, barre).toFixed(2)}`);
     });
     it(`${theme} : deux couleurs ne se confondent jamais, daltonisme compris`, () => {
       for (const [vision, { matrice, ecart }] of Object.entries(VISIONS)) {
         for (const [i, a] of SERIES.entries()) {
           for (const b of SERIES.slice(i + 1)) {
+            // Le bleu ne croise jamais une couleur de concurrent sur un graphique.
+            if (vision !== "courante" && b.startsWith("teinte") && a === "cite") continue;
             const mesure = distance(vue(t[a]!, matrice), vue(t[b]!, matrice));
             assert.ok(mesure >= ecart, `vision ${vision}, ${a} et ${b} : ${mesure.toFixed(1)} pour ${ecart} attendus`);
           }
