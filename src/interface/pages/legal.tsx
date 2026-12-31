@@ -8,10 +8,10 @@ const AFaire = ({ children }: { children: ComponentChildren }) => <mark class="a
 /** Les pages et l'API partagent la même adresse quand tout est chez Cloudflare. */
 const CHEZ_GITHUB = !__PAGE__.startsWith(`${__API__}/`);
 
-/** L'éditeur et son adresse, repris des mentions légales de biais-psychologiques.com. */
+/** L'éditeur, son adresse et son contact. */
 const EDITEUR = "Jean-Christophe ESPINOSA";
 const ADRESSE = "20 rue de Madrid, 75008 Paris, France";
-const COURRIEL = "contact@biais-psychologiques.com";
+const COURRIEL = "contact@untold-app.com";
 const Courriel = () => <a href={`mailto:${COURRIEL}`}>{COURRIEL}</a>;
 
 const Page = ({ titre, children }: { titre: string; children: ComponentChildren }) => {
@@ -30,8 +30,8 @@ export const MentionsLegales = () => (
   <Page titre="Mentions légales">
     <h2>Éditeur</h2>
     <p>{EDITEUR}, entrepreneur individuel (micro-entrepreneur), {ADRESSE}.</p>
-    <p>SIREN : 989 243 282. SIRET : 989 243 282 00013. Immatriculation au Registre national des entreprises (RNE) sous le numéro 989 243 282. <AFaire>Numéro de TVA, s'il existe</AFaire></p>
-    <p>Directeur de la publication : {EDITEUR}. Contact : <Courriel />. <AFaire>Numéro de téléphone</AFaire></p>
+    <p>SIREN : 989 243 282. SIRET : 989 243 282 00013. Immatriculation au Registre national des entreprises (RNE) sous le numéro 989 243 282. Numéro de TVA : FR17 989243282.</p>
+    <p>Directeur de la publication : {EDITEUR}. Contact : <Courriel />.</p>
     <h2>Hébergeurs</h2>
     {CHEZ_GITHUB && <p>Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>}
     <p>{CHEZ_GITHUB ? "Application" : "Pages, application"} et base de données : Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis, téléphone +1 888 993 5273. {CHEZ_GITHUB && <AFaire>Vérifier l'adresse et le contact de GitHub à la date de publication</AFaire>}</p>
